@@ -35,7 +35,6 @@
     .hero-bg {
       background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 100%);
     }
-    /* Hide scrollbar for clean horizontal scrolling */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -47,7 +46,7 @@
 </head>
 <body class="bg-neutral-900 font-sans antialiased text-neutral-800 flex items-center justify-center min-h-screen p-0 sm:p-4 lg:p-6 select-none">
 
-  <!-- Kiosk Frame Container (Mobile & Desktop Responsive) -->
+  <!-- Kiosk Frame Container -->
   <div class="w-full sm:max-w-[440px] lg:max-w-[780px] h-screen sm:h-[92vh] sm:max-h-[900px] bg-white sm:rounded-[36px] shadow-2xl flex flex-col justify-between relative overflow-hidden border border-neutral-800">
 
     <!-- Top Sticky Header -->
@@ -81,16 +80,13 @@
       <!-- ==================== TAB 1: HOME SCREEN ==================== -->
       <section id="view-home" class="min-h-full flex flex-col justify-between hero-bg p-5 pb-6">
         <div class="mt-2">
-          <!-- MY Dr. Logo Card -->
           <div class="bg-white rounded-3xl p-4 shadow-card border border-green-100 inline-flex items-center justify-center">
             <img id="home-brand-logo" src="15985_2.jpg" alt="MY Dr. Logo" class="h-16 w-auto object-contain" onerror="this.style.display='none'; document.getElementById('mydr-svg-logo').classList.remove('hidden');" />
             <svg id="mydr-svg-logo" class="hidden h-14 w-auto" viewBox="0 0 320 90" xmlns="http://www.w3.org/2000/svg">
               <text x="10" y="68" font-family="Georgia, serif" font-weight="bold" font-size="64" fill="#236133" letter-spacing="1">MY Dr</text>
               <circle cx="242" cy="63" r="6.5" fill="#236133"/>
-              <!-- Red Figure -->
               <circle cx="250" cy="20" r="4.5" fill="#C81E2B"/>
               <path d="M232 18 Q247 28 251 46 Q253 28 266 18 Q253 24 250 28 Q246 24 232 18 Z" fill="#C81E2B"/>
-              <!-- Green Leaves -->
               <path d="M251 49 Q264 38 273 45 Q265 56 251 49 Z" fill="#82BC41"/>
               <path d="M251 49 Q244 43 239 46 Q244 51 251 49 Z" fill="#82BC41"/>
               <text x="272" y="20" font-family="Arial, sans-serif" font-size="10" fill="#555">®</text>
@@ -107,14 +103,13 @@
           </div>
         </div>
 
-        <!-- My Doctor Pain Items Banner -->
+        <!-- Banner -->
         <div class="my-6 relative bg-gradient-to-br from-green-100/70 to-emerald-50 rounded-3xl p-5 border border-green-200/60 flex items-center justify-between shadow-card overflow-hidden">
           <div class="space-y-1.5 max-w-[180px] z-10">
             <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#16A34A]/10 text-[#16A34A] font-bold text-[10px]">MY Dr.</span>
             <h3 class="font-display font-extrabold text-base text-neutral-900 leading-snug">My Doctor Pain Items</h3>
             <p class="text-[11px] text-neutral-500">Fast-acting wellness &amp; relief essentials 24/7.</p>
           </div>
-          <!-- Vending Machine Graphic Card -->
           <div class="w-24 h-32 bg-neutral-900 rounded-2xl p-2 relative shadow-xl flex flex-col justify-between border-2 border-neutral-800 shrink-0">
             <div class="flex justify-between items-center px-1">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -167,19 +162,14 @@
           </button>
         </div>
 
-        <!-- Search Input -->
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
           <input id="search-input" type="text" oninput="filterMenu()" placeholder="Search item or slot (e.g. P1, Balm)..." class="w-full bg-neutral-50 border border-gray-200 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
         </div>
 
-        <!-- Category Pills -->
         <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar hidden"></div>
 
-        <!-- Products Grid -->
-        <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-          <!-- Populated by JS -->
-        </div>
+        <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5"></div>
       </section>
 
       <!-- ==================== TAB 3: CART SCREEN ==================== -->
@@ -222,17 +212,18 @@
       <!-- ==================== TAB 4: PAYMENT SCREEN ==================== -->
       <section id="view-payment" class="min-h-full p-5 pb-10 flex flex-col items-center justify-between text-center hidden">
         <div class="w-full flex items-center justify-between">
-          <button onclick="switchTab('cart')" class="px-3 py-1.5 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1">
+          <button onclick="cancelPaymentAndBack()" class="px-3 py-1.5 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1">
             <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back
           </button>
-          <span class="text-xs font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full">Awaiting Payment</span>
+          <span id="payment-status-badge" class="text-xs font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full">Awaiting Payment</span>
         </div>
 
         <div class="bg-white rounded-3xl p-5 shadow-card border border-gray-100 w-full max-w-[320px] space-y-3 my-4">
           <p id="qr-amount-text" class="font-display font-extrabold text-2xl text-neutral-900">Amount: ₹0</p>
-          <p id="upi-id-display" class="text-[11px] font-mono text-neutral-500">UPI: 9985656800-2@ybl</p>
-          <div class="w-52 h-52 mx-auto bg-neutral-50 rounded-2xl p-2 border border-gray-200 flex items-center justify-center">
-            <img id="upi-qr-image" src="" alt="UPI QR Code" class="w-full h-full object-contain rounded-xl" />
+          <p id="upi-id-display" class="text-[11px] font-mono text-neutral-500">Generating Dynamic QR...</p>
+          <div class="w-52 h-52 mx-auto bg-neutral-50 rounded-2xl p-2 border border-gray-200 flex items-center justify-center relative">
+            <div id="qr-loader" class="text-xs text-neutral-500 font-semibold animate-pulse">Loading QR...</div>
+            <img id="upi-qr-image" src="" alt="UPI QR Code" class="w-full h-full object-contain rounded-xl hidden" />
           </div>
           <p class="text-[11px] text-neutral-500">Scan with any UPI app (GPay, PhonePe, Paytm, BHIM)</p>
         </div>
@@ -240,7 +231,7 @@
         <div class="w-full space-y-2">
           <div class="flex items-center justify-center gap-2 text-xs text-neutral-500 py-1">
             <span class="w-2 h-2 rounded-full bg-[#16A34A] animate-ping"></span>
-            <span>Listening for payment confirmation...</span>
+            <span id="payment-listener-text">Auto-verifying payment with Razorpay...</span>
           </div>
           <button onclick="simulatePaymentSuccess()" class="w-full bg-neutral-900 text-white text-xs font-bold py-3 rounded-2xl hover:bg-neutral-800 transition">
             Simulate Payment Received (Test Dispense)
@@ -277,7 +268,6 @@
           </button>
         </div>
 
-        <!-- Settings & Photo URL Card -->
         <div class="bg-white rounded-2xl p-4 shadow-card border border-gray-100 space-y-3">
           <span class="text-xs font-bold uppercase tracking-wider text-neutral-700 block">Branding &amp; Tax Settings</span>
           <div>
@@ -300,7 +290,6 @@
           </button>
         </div>
 
-        <!-- Individual Menu Items Photo URLs -->
         <div class="bg-white rounded-2xl p-4 shadow-card border border-gray-100 space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-neutral-700">Individual Menu Photo URLs</span>
@@ -311,7 +300,7 @@
       </section>
     </main>
 
-    <!-- Floating Bottom Cart Bar (Visible in Menu/Home when items > 0) -->
+    <!-- Floating Bottom Cart Bar -->
     <div id="floating-cart-bar" class="px-5 py-3 bg-white/95 backdrop-blur-md border-t border-gray-100 shrink-0 z-30 hidden">
       <button onclick="switchTab('cart')" class="w-full green-gradient text-white font-display font-bold text-sm py-3.5 px-5 rounded-2xl shadow-green flex items-center justify-between hover:opacity-95 transition transform active:scale-95">
         <div class="flex items-center gap-2">
@@ -354,7 +343,7 @@
         </div>
         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1">
           <p class="text-xs text-neutral-700">Serial Status: <span id="esp32-serial-status" class="text-amber-600 font-bold">Not Connected (Simulation)</span></p>
-          <p id="esp32-timing-summary" class="text-[11px] text-neutral-600 font-mono">Trigger: 0.45s (450ms) • Gap: 2.0s</p>
+          <p id="esp32-timing-summary" class="text-[11px] text-neutral-600 font-mono">Trigger: 0.75s (750ms) • Gap: 2.0s</p>
           <p class="text-[11px] text-neutral-600 font-mono">Baud Rate: 115200 bps</p>
         </div>
         <div class="flex gap-2">
@@ -407,19 +396,23 @@
 
   <script>
     // =========================================================================
-    // MOTOR TIMING CONFIGURATION (ఇక్కడ స్టార్టింగ్ లోనే టైమింగ్ మార్చుకోవచ్చు)
+    // CLOUDFLARE WORKER BACKEND URL (Razorpay Dynamic QR & Payment Verification)
     // =========================================================================
-    const MOTOR_TRIGGER_SECONDS = 0.75; // మోటార్ ఆన్ అయ్యే సమయం (సెకండ్లలో - ఉదా: 0.45)
-    const INTER_ITEM_GAP_SECONDS = 2.0; // ఒక ఐటమ్ ఆగిన తర్వాత నెక్స్ట్ ఐటమ్ కి గ్యాప్ (సెకండ్లలో - ఉదా: 2.0)
+    const WORKER_BASE_URL = "https://vending.saisaisai99856.workers.dev";
 
-    const MOTOR_TRIGGER_MS = Math.round(MOTOR_TRIGGER_SECONDS * 1000); // 450 ms
-    const INTER_ITEM_GAP_MS = Math.round(INTER_ITEM_GAP_SECONDS * 1000); // 2000 ms
+    // =========================================================================
+    // MOTOR TIMING CONFIGURATION
+    // =========================================================================
+    const MOTOR_TRIGGER_SECONDS = 0.75;
+    const INTER_ITEM_GAP_SECONDS = 2.0;
 
-    // Merchant UPI ID
+    const MOTOR_TRIGGER_MS = Math.round(MOTOR_TRIGGER_SECONDS * 1000);
+    const INTER_ITEM_GAP_MS = Math.round(INTER_ITEM_GAP_SECONDS * 1000);
+
+    // Fallback Merchant UPI ID (used only if Worker API is unreachable)
     const DEFAULT_UPI_ID = "9985656800-2@ybl";
     const merchantUpiId = DEFAULT_UPI_ID;
 
-    // Optional Firebase Realtime Database URL
     const DEFAULT_FIREBASE_DB_URL = "";
 
     const STORAGE_KEY_PRODUCTS = "vendupro_products_v1";
@@ -450,6 +443,10 @@
     let dispenseTimer = null;
     let dispenseStepTimers = [];
     let dispenseRunId = 0;
+
+    // Razorpay Payment Polling State
+    let activeQrId = null;
+    let paymentPollInterval = null;
 
     // Web Serial API variables for ESP32 USB connection
     let serialPort = null;
@@ -673,11 +670,6 @@
         taxDisplay.textContent = Number(settings.taxPercent ?? 5);
       }
 
-      const upiDisplay = document.getElementById("upi-id-display");
-      if (upiDisplay) {
-        upiDisplay.textContent = `UPI: ${merchantUpiId}`;
-      }
-
       const timingSummary = document.getElementById("esp32-timing-summary");
       if (timingSummary) {
         timingSummary.textContent = `Trigger: ${MOTOR_TRIGGER_SECONDS}s (${MOTOR_TRIGGER_MS}ms) • Gap: ${INTER_ITEM_GAP_SECONDS}s`;
@@ -685,6 +677,11 @@
     }
 
     function switchTab(tabName) {
+      // Stop payment polling when navigating away from payment screen
+      if (currentTab === "payment" && tabName !== "payment") {
+        stopPaymentPolling();
+      }
+
       currentTab = tabName;
       const views = ["home", "menu", "cart", "payment", "dispense", "admin"];
       views.forEach(v => {
@@ -910,22 +907,136 @@
       switchTab("payment");
     }
 
-    function renderPaymentQR() {
+    // =========================================================================
+    // RAZORPAY DYNAMIC QR GENERATION & PAYMENT VERIFICATION
+    // =========================================================================
+    function stopPaymentPolling() {
+      if (paymentPollInterval) {
+        clearInterval(paymentPollInterval);
+        paymentPollInterval = null;
+      }
+      activeQrId = null;
+    }
+
+    function cancelPaymentAndBack() {
+      stopPaymentPolling();
+      switchTab("cart");
+    }
+
+    async function renderPaymentQR() {
+      stopPaymentPolling();
+
       const { total } = getCartTotals();
       const amountText = document.getElementById("qr-amount-text");
       const upiText = document.getElementById("upi-id-display");
       const qrImg = document.getElementById("upi-qr-image");
+      const qrLoader = document.getElementById("qr-loader");
+      const listenerText = document.getElementById("payment-listener-text");
+      const statusBadge = document.getElementById("payment-status-badge");
 
       if (amountText) amountText.textContent = `Amount: ₹${total}`;
-      if (upiText) upiText.textContent = `UPI: ${merchantUpiId}`;
+      if (upiText) upiText.textContent = "Generating Razorpay Dynamic QR...";
+      if (statusBadge) statusBadge.textContent = "Creating QR...";
+      if (listenerText) listenerText.textContent = "Connecting to Razorpay payment server...";
 
-      const upiUri = `upi://pay?pa=${encodeURIComponent(merchantUpiId)}&pn=${encodeURIComponent("MY Dr. Kiosk")}&am=${encodeURIComponent(total)}&cu=INR`;
-      if (qrImg) {
-        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiUri)}`;
+      if (qrImg) qrImg.classList.add("hidden");
+      if (qrLoader) {
+        qrLoader.textContent = "Loading Dynamic QR...";
+        qrLoader.classList.remove("hidden");
+      }
+
+      try {
+        const res = await fetch(`${WORKER_BASE_URL}/create-qr`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount: total,
+            items: cart.map(c => ({ slot: c.slot, name: c.name, qty: c.qty, price: c.price }))
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || data.message || "Failed to generate QR");
+        }
+
+        // Extract QR image URL and QR ID from Worker response
+        const qrImageUrl = data.image_url || data.qr_url || data.qrCodeUrl || (data.qr && data.qr.image_url);
+        activeQrId = data.qr_id || data.id || (data.qr && data.qr.id) || null;
+
+        if (!qrImageUrl) {
+          throw new Error("QR image URL missing in response");
+        }
+
+        if (qrImg) {
+          qrImg.src = qrImageUrl;
+          qrImg.onload = () => {
+            if (qrLoader) qrLoader.classList.add("hidden");
+            qrImg.classList.remove("hidden");
+          };
+        }
+
+        if (upiText) upiText.textContent = activeQrId ? `QR ID: ${activeQrId}` : "Razorpay Dynamic UPI QR";
+        if (statusBadge) statusBadge.textContent = "Awaiting Payment";
+        if (listenerText) listenerText.textContent = "Listening for Razorpay payment confirmation...";
+
+        // Start polling for payment status every 3 seconds
+        if (activeQrId) {
+          startPaymentPolling(activeQrId);
+        }
+      } catch (err) {
+        console.warn("Dynamic QR error, falling back to static UPI QR:", err);
+        showToast("Using fallback UPI QR");
+
+        const upiUri = `upi://pay?pa=${encodeURIComponent(merchantUpiId)}&pn=${encodeURIComponent("MY Dr. Kiosk")}&am=${encodeURIComponent(total)}&cu=INR`;
+        if (qrImg) {
+          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiUri)}`;
+          qrImg.onload = () => {
+            if (qrLoader) qrLoader.classList.add("hidden");
+            qrImg.classList.remove("hidden");
+          };
+        }
+        if (upiText) upiText.textContent = `UPI: ${merchantUpiId}`;
+        if (statusBadge) statusBadge.textContent = "Awaiting Payment";
+        if (listenerText) listenerText.textContent = "Scan & pay, or click Simulate Payment below";
       }
     }
 
+    function startPaymentPolling(qrId) {
+      stopPaymentPolling();
+      activeQrId = qrId;
+
+      paymentPollInterval = setInterval(async () => {
+        if (currentTab !== "payment" || !activeQrId) {
+          stopPaymentPolling();
+          return;
+        }
+
+        try {
+          const res = await fetch(`${WORKER_BASE_URL}/check-payment?qr_id=${encodeURIComponent(activeQrId)}`);
+          if (!res.ok) return;
+          const data = await res.json();
+
+          const isPaid =
+            data.paid === true ||
+            data.status === "paid" ||
+            data.status === "captured" ||
+            data.payment_status === "captured" ||
+            (data.payments_count_received && data.payments_count_received > 0);
+
+          if (isPaid) {
+            stopPaymentPolling();
+            showToast("Payment Confirmed! Dispensing...");
+            simulatePaymentSuccess();
+          }
+        } catch (err) {
+          console.warn("Payment status check error:", err);
+        }
+      }, 3000);
+    }
+
     function simulatePaymentSuccess() {
+      stopPaymentPolling();
       switchTab("dispense");
       startDispenseSequence();
     }
@@ -949,7 +1060,6 @@
       if (barEl) barEl.style.width = "0%";
       if (doneBtn) doneBtn.classList.add("hidden");
 
-      // ప్రతి ఐటమ్ క్వాంటిటీ ఆధారంగా ఒకొక్క మోటార్ ట్రిగ్గర్ క్యూ తయారు చేయడం
       const dispenseQueue = [];
       cart.forEach(item => {
         const qty = Math.max(1, Number(item.qty || 1));
@@ -985,7 +1095,6 @@
         }
 
         const currentItem = dispenseQueue[index];
-        // 1. మోటార్ ON (MOTOR_TRIGGER_MS ప్రకారం ట్రిగ్గర్) - సీరియల్ కమాండ్ పంపుతుంది
         sendSerialCommand(`DISPENSE:${currentItem.slot}:${MOTOR_TRIGGER_MS}\n`);
         if (statusEl) statusEl.textContent = `Triggering Slot ${currentItem.slot} (${index + 1}/${totalSteps})`;
         if (subEl) subEl.textContent = `Motor ON for ${MOTOR_TRIGGER_SECONDS}s • ${currentItem.name}`;
@@ -994,12 +1103,10 @@
         const stopMotorTimer = setTimeout(() => {
           if (runId !== dispenseRunId) return;
 
-          // మోటార్ OFF (భద్రత కోసం STOP కమాండ్ పంపుతుంది)
           sendSerialCommand(`STOP:${currentItem.slot}\n`);
           if (barEl) barEl.style.width = `${Math.round(((index + 1) / totalSteps) * 100)}%`;
 
           if (index + 1 < totalSteps) {
-            // 2. నెక్స్ట్ ఐటమ్ ముందు గ్యాప్ (INTER_ITEM_GAP_MS ప్రకారం)
             if (statusEl) statusEl.textContent = `Slot ${currentItem.slot} Done — Waiting ${INTER_ITEM_GAP_SECONDS}s...`;
             if (subEl) subEl.textContent = `Next: Slot ${dispenseQueue[index + 1].slot} (${dispenseQueue[index + 1].name})`;
 
