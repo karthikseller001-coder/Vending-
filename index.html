@@ -143,8 +143,8 @@
               <i data-lucide="qr-code" class="w-4 h-4"></i>
             </div>
             <div>
-              <span class="font-display font-bold text-xs text-neutral-800 block">UPI Auto-Verify</span>
-              <span class="text-[10px] text-neutral-400">Dynamic QR code</span>
+              <span class="font-display font-bold text-xs text-neutral-800 block">Razorpay Dynamic QR</span>
+              <span class="text-[10px] text-neutral-400">Auto-verified UPI</span>
             </div>
           </div>
         </div>
@@ -204,12 +204,12 @@
 
         <div id="checkout-btn-wrapper" class="hidden pt-1">
           <button onclick="proceedToPayment()" class="w-full green-gradient text-white font-display font-bold text-sm py-3.5 rounded-2xl shadow-green flex items-center justify-center gap-2 hover:opacity-95 transition">
-            Proceed to UPI Payment <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            Proceed to Razorpay QR Payment <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </button>
         </div>
       </section>
 
-      <!-- ==================== TAB 4: PAYMENT SCREEN ==================== -->
+      <!-- ==================== TAB 4: PAYMENT SCREEN (RAZORPAY DYNAMIC QR ONLY) ==================== -->
       <section id="view-payment" class="min-h-full p-5 pb-10 flex flex-col items-center justify-between text-center hidden">
         <div class="w-full flex items-center justify-between">
           <button onclick="cancelPaymentAndBack()" class="px-3 py-1.5 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1">
@@ -219,23 +219,26 @@
         </div>
 
         <div class="bg-white rounded-3xl p-5 shadow-card border border-gray-100 w-full max-w-[320px] space-y-3 my-4">
-          <p id="qr-amount-text" class="font-display font-extrabold text-2xl text-neutral-900">Amount: ₹0</p>
-          <p id="upi-id-display" class="text-[11px] font-mono text-neutral-500">Generating Dynamic QR...</p>
-          <div class="w-52 h-52 mx-auto bg-neutral-50 rounded-2xl p-2 border border-gray-200 flex items-center justify-center relative">
-            <div id="qr-loader" class="text-xs text-neutral-500 font-semibold animate-pulse">Loading QR...</div>
-            <img id="upi-qr-image" src="" alt="UPI QR Code" class="w-full h-full object-contain rounded-xl hidden" />
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Razorpay Secure Dynamic QR
           </div>
-          <p class="text-[11px] text-neutral-500">Scan with any UPI app (GPay, PhonePe, Paytm, BHIM)</p>
+          <p id="qr-amount-text" class="font-display font-extrabold text-2xl text-neutral-900">Amount: ₹0</p>
+          <p id="upi-id-display" class="text-[11px] font-mono text-neutral-500">Generating Razorpay Dynamic QR...</p>
+          <div class="w-52 h-52 mx-auto bg-neutral-50 rounded-2xl p-2 border border-gray-200 flex items-center justify-center relative">
+            <div id="qr-loader" class="text-xs text-neutral-500 font-semibold animate-pulse">Generating QR...</div>
+            <img id="upi-qr-image" src="" alt="Razorpay Dynamic QR" class="w-full h-full object-contain rounded-xl hidden" />
+          </div>
+          <p class="text-[11px] text-neutral-500">Scan with GPay, PhonePe, Paytm, or BHIM. Amount is fixed automatically.</p>
+          <button id="retry-qr-btn" onclick="renderPaymentQR()" class="hidden px-4 py-2 rounded-xl bg-neutral-900 text-white text-xs font-bold">
+            Retry Generating QR
+          </button>
         </div>
 
-        <div class="w-full space-y-2">
-          <div class="flex items-center justify-center gap-2 text-xs text-neutral-500 py-1">
-            <span class="w-2 h-2 rounded-full bg-[#16A34A] animate-ping"></span>
+        <div class="w-full space-y-2 pb-2">
+          <div class="flex items-center justify-center gap-2 text-xs text-neutral-600 font-medium py-2 bg-green-50/70 rounded-2xl border border-green-100">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-ping"></span>
             <span id="payment-listener-text">Auto-verifying payment with Razorpay...</span>
           </div>
-          <button onclick="simulatePaymentSuccess()" class="w-full bg-neutral-900 text-white text-xs font-bold py-3 rounded-2xl hover:bg-neutral-800 transition">
-            Simulate Payment Received (Test Dispense)
-          </button>
         </div>
       </section>
 
@@ -342,7 +345,7 @@
           </button>
         </div>
         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1">
-          <p class="text-xs text-neutral-700">Serial Status: <span id="esp32-serial-status" class="text-amber-600 font-bold">Not Connected (Simulation)</span></p>
+          <p class="text-xs text-neutral-700">Serial Status: <span id="esp32-serial-status" class="text-amber-600 font-bold">Not Connected</span></p>
           <p id="esp32-timing-summary" class="text-[11px] text-neutral-600 font-mono">Trigger: 0.75s (750ms) • Gap: 2.0s</p>
           <p class="text-[11px] text-neutral-600 font-mono">Baud Rate: 115200 bps</p>
         </div>
@@ -408,10 +411,6 @@
 
     const MOTOR_TRIGGER_MS = Math.round(MOTOR_TRIGGER_SECONDS * 1000);
     const INTER_ITEM_GAP_MS = Math.round(INTER_ITEM_GAP_SECONDS * 1000);
-
-    // Fallback Merchant UPI ID (used only if Worker API is unreachable)
-    const DEFAULT_UPI_ID = "9985656800-2@ybl";
-    const merchantUpiId = DEFAULT_UPI_ID;
 
     const DEFAULT_FIREBASE_DB_URL = "";
 
@@ -626,7 +625,7 @@
       const connectBtn = document.getElementById("esp32-connect-btn");
       const disconnectBtn = document.getElementById("esp32-disconnect-btn");
       if (statusEl) {
-        statusEl.textContent = connected ? "Connected via USB (115200)" : "Not Connected (Simulation)";
+        statusEl.textContent = connected ? "Connected via USB (115200)" : "Not Connected";
         statusEl.className = connected ? "text-emerald-600 font-bold" : "text-amber-600 font-bold";
       }
       if (connectBtn) connectBtn.textContent = connected ? "Connected" : "Connect USB Serial";
@@ -677,7 +676,6 @@
     }
 
     function switchTab(tabName) {
-      // Stop payment polling when navigating away from payment screen
       if (currentTab === "payment" && tabName !== "payment") {
         stopPaymentPolling();
       }
@@ -908,7 +906,7 @@
     }
 
     // =========================================================================
-    // RAZORPAY DYNAMIC QR GENERATION & PAYMENT VERIFICATION
+    // RAZORPAY DYNAMIC QR GENERATION & REAL-TIME PAYMENT VERIFICATION
     // =========================================================================
     function stopPaymentPolling() {
       if (paymentPollInterval) {
@@ -933,15 +931,20 @@
       const qrLoader = document.getElementById("qr-loader");
       const listenerText = document.getElementById("payment-listener-text");
       const statusBadge = document.getElementById("payment-status-badge");
+      const retryBtn = document.getElementById("retry-qr-btn");
 
       if (amountText) amountText.textContent = `Amount: ₹${total}`;
-      if (upiText) upiText.textContent = "Generating Razorpay Dynamic QR...";
-      if (statusBadge) statusBadge.textContent = "Creating QR...";
-      if (listenerText) listenerText.textContent = "Connecting to Razorpay payment server...";
+      if (upiText) upiText.textContent = "Connecting to Razorpay...";
+      if (statusBadge) {
+        statusBadge.textContent = "Creating QR...";
+        statusBadge.className = "text-xs font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full";
+      }
+      if (listenerText) listenerText.textContent = "Generating Razorpay Dynamic QR...";
+      if (retryBtn) retryBtn.classList.add("hidden");
 
       if (qrImg) qrImg.classList.add("hidden");
       if (qrLoader) {
-        qrLoader.textContent = "Loading Dynamic QR...";
+        qrLoader.textContent = "Generating Razorpay QR...";
         qrLoader.classList.remove("hidden");
       }
 
@@ -957,15 +960,14 @@
 
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data.error || data.message || "Failed to generate QR");
+          throw new Error(data.error || data.message || "Failed to generate Razorpay QR");
         }
 
-        // Extract QR image URL and QR ID from Worker response
         const qrImageUrl = data.image_url || data.qr_url || data.qrCodeUrl || (data.qr && data.qr.image_url);
         activeQrId = data.qr_id || data.id || (data.qr && data.qr.id) || null;
 
-        if (!qrImageUrl) {
-          throw new Error("QR image URL missing in response");
+        if (!qrImageUrl || !activeQrId) {
+          throw new Error("Invalid Razorpay QR response from server");
         }
 
         if (qrImg) {
@@ -976,29 +978,21 @@
           };
         }
 
-        if (upiText) upiText.textContent = activeQrId ? `QR ID: ${activeQrId}` : "Razorpay Dynamic UPI QR";
+        if (upiText) upiText.textContent = `Razorpay QR ID: ${activeQrId}`;
         if (statusBadge) statusBadge.textContent = "Awaiting Payment";
-        if (listenerText) listenerText.textContent = "Listening for Razorpay payment confirmation...";
+        if (listenerText) listenerText.textContent = "Waiting for Razorpay payment confirmation...";
 
-        // Start polling for payment status every 3 seconds
-        if (activeQrId) {
-          startPaymentPolling(activeQrId);
-        }
+        startPaymentPolling(activeQrId);
       } catch (err) {
-        console.warn("Dynamic QR error, falling back to static UPI QR:", err);
-        showToast("Using fallback UPI QR");
-
-        const upiUri = `upi://pay?pa=${encodeURIComponent(merchantUpiId)}&pn=${encodeURIComponent("MY Dr. Kiosk")}&am=${encodeURIComponent(total)}&cu=INR`;
-        if (qrImg) {
-          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiUri)}`;
-          qrImg.onload = () => {
-            if (qrLoader) qrLoader.classList.add("hidden");
-            qrImg.classList.remove("hidden");
-          };
+        console.error("Razorpay Dynamic QR Error:", err);
+        if (qrLoader) qrLoader.textContent = "Failed to load Razorpay QR";
+        if (upiText) upiText.textContent = "Server connection error";
+        if (statusBadge) {
+          statusBadge.textContent = "QR Error";
+          statusBadge.className = "text-xs font-bold text-red-600 bg-red-50 px-3 py-1 rounded-full";
         }
-        if (upiText) upiText.textContent = `UPI: ${merchantUpiId}`;
-        if (statusBadge) statusBadge.textContent = "Awaiting Payment";
-        if (listenerText) listenerText.textContent = "Scan & pay, or click Simulate Payment below";
+        if (listenerText) listenerText.textContent = "Could not connect to Razorpay server. Please retry.";
+        if (retryBtn) retryBtn.classList.remove("hidden");
       }
     }
 
@@ -1026,16 +1020,16 @@
 
           if (isPaid) {
             stopPaymentPolling();
-            showToast("Payment Confirmed! Dispensing...");
-            simulatePaymentSuccess();
+            showToast("Payment Successful! Dispensing items...");
+            handlePaymentVerified();
           }
         } catch (err) {
           console.warn("Payment status check error:", err);
         }
-      }, 3000);
+      }, 2500);
     }
 
-    function simulatePaymentSuccess() {
+    function handlePaymentVerified() {
       stopPaymentPolling();
       switchTab("dispense");
       startDispenseSequence();
