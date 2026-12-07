@@ -144,7 +144,7 @@
             </div>
             <div>
               <span class="font-display font-bold text-xs text-neutral-800 block">Razorpay Dynamic QR</span>
-              <span class="text-[10px] text-neutral-400">Auto-verified UPI</span>
+              <span class="text-[10px] text-neutral-400">Netlify Webhook Verified</span>
             </div>
           </div>
         </div>
@@ -209,7 +209,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 4: PAYMENT SCREEN (RAZORPAY DYNAMIC QR ONLY) ==================== -->
+      <!-- ==================== TAB 4: PAYMENT SCREEN (RAZORPAY DYNAMIC QR) ==================== -->
       <section id="view-payment" class="min-h-full p-5 pb-10 flex flex-col items-center justify-between text-center hidden">
         <div class="w-full flex items-center justify-between">
           <button onclick="cancelPaymentAndBack()" class="px-3 py-1.5 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1">
@@ -237,7 +237,7 @@
         <div class="w-full space-y-2 pb-2">
           <div class="flex items-center justify-center gap-2 text-xs text-neutral-600 font-medium py-2 bg-green-50/70 rounded-2xl border border-green-100">
             <span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-ping"></span>
-            <span id="payment-listener-text">Auto-verifying payment with Razorpay...</span>
+            <span id="payment-listener-text">Listening for Razorpay Webhook confirmation...</span>
           </div>
         </div>
       </section>
@@ -399,9 +399,9 @@
 
   <script>
     // =========================================================================
-    // CLOUDFLARE WORKER BACKEND URL (Razorpay Dynamic QR & Payment Verification)
+    // NETLIFY SERVERLESS FUNCTIONS API BASE (Razorpay Dynamic QR & Webhooks)
     // =========================================================================
-    const WORKER_BASE_URL = "https://vending.saisaisai99856.workers.dev";
+    const API_BASE_URL = "/api";
 
     // =========================================================================
     // MOTOR TIMING CONFIGURATION
@@ -906,7 +906,7 @@
     }
 
     // =========================================================================
-    // RAZORPAY DYNAMIC QR GENERATION & REAL-TIME PAYMENT VERIFICATION
+    // RAZORPAY DYNAMIC QR GENERATION & NETLIFY WEBHOOK VERIFICATION
     // =========================================================================
     function stopPaymentPolling() {
       if (paymentPollInterval) {
@@ -934,7 +934,7 @@
       const retryBtn = document.getElementById("retry-qr-btn");
 
       if (amountText) amountText.textContent = `Amount: ₹${total}`;
-      if (upiText) upiText.textContent = "Connecting to Razorpay...";
+      if (upiText) upiText.textContent = "Connecting to Netlify Razorpay API...";
       if (statusBadge) {
         statusBadge.textContent = "Creating QR...";
         statusBadge.className = "text-xs font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full";
@@ -949,7 +949,7 @@
       }
 
       try {
-        const res = await fetch(`${WORKER_BASE_URL}/create-qr`, {
+        const res = await fetch(`${API_BASE_URL}/create-qr`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -967,7 +967,7 @@
         activeQrId = data.qr_id || data.id || (data.qr && data.qr.id) || null;
 
         if (!qrImageUrl || !activeQrId) {
-          throw new Error("Invalid Razorpay QR response from server");
+          throw new Error("Invalid Razorpay QR response from Netlify Function");
         }
 
         if (qrImg) {
@@ -980,18 +980,18 @@
 
         if (upiText) upiText.textContent = `Razorpay QR ID: ${activeQrId}`;
         if (statusBadge) statusBadge.textContent = "Awaiting Payment";
-        if (listenerText) listenerText.textContent = "Waiting for Razorpay payment confirmation...";
+        if (listenerText) listenerText.textContent = "Waiting for Razorpay Webhook confirmation...";
 
         startPaymentPolling(activeQrId);
       } catch (err) {
         console.error("Razorpay Dynamic QR Error:", err);
         if (qrLoader) qrLoader.textContent = "Failed to load Razorpay QR";
-        if (upiText) upiText.textContent = "Server connection error";
+        if (upiText) upiText.textContent = err.message || "Server connection error";
         if (statusBadge) {
           statusBadge.textContent = "QR Error";
           statusBadge.className = "text-xs font-bold text-red-600 bg-red-50 px-3 py-1 rounded-full";
         }
-        if (listenerText) listenerText.textContent = "Could not connect to Razorpay server. Please retry.";
+        if (listenerText) listenerText.textContent = "Could not connect to Razorpay API. Check Netlify Env keys & retry.";
         if (retryBtn) retryBtn.classList.remove("hidden");
       }
     }
@@ -1007,7 +1007,7 @@
         }
 
         try {
-          const res = await fetch(`${WORKER_BASE_URL}/check-payment?qr_id=${encodeURIComponent(activeQrId)}`);
+          const res = await fetch(`${API_BASE_URL}/check-payment?qr_id=${encodeURIComponent(activeQrId)}`);
           if (!res.ok) return;
           const data = await res.json();
 
@@ -1020,13 +1020,13 @@
 
           if (isPaid) {
             stopPaymentPolling();
-            showToast("Payment Successful! Dispensing items...");
+            showToast("Payment Verified via Webhook! Dispensing items...");
             handlePaymentVerified();
           }
         } catch (err) {
           console.warn("Payment status check error:", err);
         }
-      }, 2500);
+      }, 2000);
     }
 
     function handlePaymentVerified() {
