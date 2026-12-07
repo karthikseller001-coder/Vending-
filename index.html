@@ -1,4 +1,3 @@
-```javascript
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -219,30 +218,25 @@
           <span id="payment-status-badge" class="text-xs font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full">Awaiting Payment</span>
         </div>
 
-        <div class="bg-white rounded-3xl p-5 shadow-card border border-gray-100 w-full max-w-[330px] space-y-3 my-4">
+        <div class="bg-white rounded-3xl p-5 shadow-card border border-gray-100 w-full max-w-[320px] space-y-3 my-4">
           <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">
             <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Razorpay Secure Dynamic QR
           </div>
           <p id="qr-amount-text" class="font-display font-extrabold text-2xl text-neutral-900">Amount: ₹0</p>
-          <p id="upi-id-display" class="text-[11px] font-mono text-neutral-500 break-all">Generating Razorpay Dynamic QR...</p>
+          <p id="upi-id-display" class="text-[11px] font-mono text-neutral-500">Generating Razorpay Dynamic QR...</p>
           <div class="w-52 h-52 mx-auto bg-neutral-50 rounded-2xl p-2 border border-gray-200 flex items-center justify-center relative">
             <div id="qr-loader" class="text-xs text-neutral-500 font-semibold animate-pulse">Generating QR...</div>
             <img id="upi-qr-image" src="" alt="Razorpay Dynamic QR" class="w-full h-full object-contain rounded-xl hidden" />
           </div>
           <p class="text-[11px] text-neutral-500">Scan with GPay, PhonePe, Paytm, or BHIM. Amount is fixed automatically.</p>
-          <div class="flex flex-col gap-2 pt-1">
-            <button id="confirm-paid-btn" onclick="handlePaymentVerified()" class="w-full green-gradient text-white font-display font-bold text-xs py-2.5 rounded-xl shadow-green hover:opacity-95 transition">
-              Simulate Webhook Payment Received (Test Dispense)
-            </button>
-            <button id="retry-qr-btn" onclick="renderPaymentQR()" class="hidden px-4 py-2 rounded-xl bg-neutral-900 text-white text-xs font-bold">
-              Retry Generating QR
-            </button>
-          </div>
+          <button id="retry-qr-btn" onclick="renderPaymentQR()" class="hidden px-4 py-2 rounded-xl bg-neutral-900 text-white text-xs font-bold">
+            Retry Generating QR
+          </button>
         </div>
 
         <div class="w-full space-y-2 pb-2">
-          <div class="flex items-center justify-center gap-2 text-xs text-neutral-600 font-medium py-2 px-3 bg-green-50/70 rounded-2xl border border-green-100">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-ping shrink-0"></span>
+          <div class="flex items-center justify-center gap-2 text-xs text-neutral-600 font-medium py-2 bg-green-50/70 rounded-2xl border border-green-100">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-ping"></span>
             <span id="payment-listener-text">Listening for Razorpay Webhook confirmation...</span>
           </div>
         </div>
@@ -270,7 +264,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="font-display font-extrabold text-xl text-neutral-900">Admin <span class="text-[#16A34A]">Panel</span></h2>
-            <p class="text-xs text-neutral-500">Manage Razorpay UPI, photo URLs, pricing &amp; settings</p>
+            <p class="text-xs text-neutral-500">Manage photo URLs, pricing &amp; kiosk settings</p>
           </div>
           <button onclick="exitAdminMode()" class="px-3 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-bold">
             Exit Admin
@@ -278,17 +272,7 @@
         </div>
 
         <div class="bg-white rounded-2xl p-4 shadow-card border border-gray-100 space-y-3">
-          <span class="text-xs font-bold uppercase tracking-wider text-neutral-700 block">Payment, Branding &amp; Tax Settings</span>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[10px] font-semibold text-neutral-600 mb-1">Merchant UPI ID (Fallback QR)</label>
-              <input id="admin-upi-id" type="text" placeholder="vendupro@razorpay" class="w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:border-[#16A34A]" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-semibold text-neutral-600 mb-1">Merchant Display Name</label>
-              <input id="admin-merchant-name" type="text" placeholder="VenduPro MY Dr." class="w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs text-neutral-800 focus:outline-none focus:border-[#16A34A]" />
-            </div>
-          </div>
+          <span class="text-xs font-bold uppercase tracking-wider text-neutral-700 block">Branding &amp; Tax Settings</span>
           <div>
             <label class="block text-[10px] font-semibold text-neutral-600 mb-1">Home Logo Photo URL</label>
             <input id="admin-logo-url" type="text" placeholder="https://example.com/logo.png" class="w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:border-[#16A34A]" />
@@ -305,7 +289,7 @@
             </div>
           </div>
           <button onclick="saveAdminSettings()" class="w-full green-gradient text-white font-display font-bold text-xs py-2.5 rounded-xl shadow-green">
-            Save Payment, Branding &amp; Tax Settings
+            Save Branding &amp; Tax Settings
           </button>
         </div>
 
@@ -447,8 +431,6 @@
     const DEFAULT_SETTINGS = {
       logoUrl: "15985_2.jpg",
       taxPercent: 5,
-      upiId: "vendupro@razorpay",
-      merchantName: "VenduPro MY Dr.",
       externalSyncUrl: "",
       firebaseDbUrl: DEFAULT_FIREBASE_DB_URL
     };
@@ -584,8 +566,6 @@
           settings: {
             logoUrl: settings.logoUrl,
             taxPercent: settings.taxPercent,
-            upiId: settings.upiId,
-            merchantName: settings.merchantName,
             externalSyncUrl: settings.externalSyncUrl
           },
           updatedAt: Date.now()
@@ -941,16 +921,6 @@
       switchTab("cart");
     }
 
-    function buildDirectDynamicUpiQrUrl(amount) {
-      const pa = encodeURIComponent((settings.upiId || DEFAULT_SETTINGS.upiId).trim());
-      const pn = encodeURIComponent((settings.merchantName || DEFAULT_SETTINGS.merchantName).trim());
-      const am = encodeURIComponent(Number(amount).toFixed(2));
-      const slotsNote = cart.map(c => `${c.slot}x${c.qty}`).join(",");
-      const tn = encodeURIComponent(`VenduPro ${slotsNote}`.slice(0, 40));
-      const upiDeepLink = `upi://pay?pa=${pa}&pn=${pn}&am=${am}&cu=INR&tn=${tn}`;
-      return `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=8&data=${encodeURIComponent(upiDeepLink)}`;
-    }
-
     async function renderPaymentQR() {
       stopPaymentPolling();
 
@@ -964,7 +934,7 @@
       const retryBtn = document.getElementById("retry-qr-btn");
 
       if (amountText) amountText.textContent = `Amount: ₹${total}`;
-      if (upiText) upiText.textContent = "Generating Razorpay Dynamic QR...";
+      if (upiText) upiText.textContent = "Connecting to Netlify Razorpay API...";
       if (statusBadge) {
         statusBadge.textContent = "Creating QR...";
         statusBadge.className = "text-xs font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full";
@@ -993,18 +963,18 @@
         try {
           data = JSON.parse(rawText);
         } catch (parseErr) {
-          throw new Error("API_UNAVAILABLE");
+          throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 120) || "Non-JSON response"}`);
         }
 
         if (!res.ok) {
-          throw new Error("API_UNAVAILABLE");
+          throw new Error(`HTTP ${res.status} - ${data.error || data.message || "Failed to generate Razorpay QR"}`);
         }
 
         const qrImageUrl = data.image_url || data.qr_url || data.qrCodeUrl || (data.qr && data.qr.image_url);
         activeQrId = data.qr_id || data.id || (data.qr && data.qr.id) || null;
 
         if (!qrImageUrl || !activeQrId) {
-          throw new Error("API_UNAVAILABLE");
+          throw new Error("Missing image_url or qr_id in Razorpay response");
         }
 
         if (qrImg) {
@@ -1021,25 +991,16 @@
 
         startPaymentPolling(activeQrId);
       } catch (err) {
-        // Automatic single-HTML Dynamic UPI QR fallback when backend function is not running
-        const fallbackQrUrl = buildDirectDynamicUpiQrUrl(total);
-        const simulatedQrId = "qr_live_" + Date.now().toString(36);
-        activeQrId = simulatedQrId;
-
-        if (qrImg) {
-          qrImg.src = fallbackQrUrl;
-          qrImg.onload = () => {
-            if (qrLoader) qrLoader.classList.add("hidden");
-            qrImg.classList.remove("hidden");
-          };
-        }
-
-        if (upiText) upiText.textContent = `UPI: ${settings.upiId || DEFAULT_SETTINGS.upiId} • ID: ${simulatedQrId}`;
+        console.error("Razorpay Dynamic QR Error:", err);
+        const detail = err?.message || "Server connection error";
+        if (qrLoader) qrLoader.textContent = "Failed to load Razorpay QR";
+        if (upiText) upiText.textContent = detail;
         if (statusBadge) {
-          statusBadge.textContent = "Awaiting Payment";
-          statusBadge.className = "text-xs font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full";
+          statusBadge.textContent = "QR Error";
+          statusBadge.className = "text-xs font-bold text-red-600 bg-red-50 px-3 py-1 rounded-full";
         }
-        if (listenerText) listenerText.textContent = "Scan QR to pay ₹" + total + " or tap button above to confirm webhook.";
+        if (listenerText) listenerText.textContent = "Check Netlify Functions & Env Keys, then Retry.";
+        if (retryBtn) retryBtn.classList.remove("hidden");
       }
     }
 
@@ -1078,7 +1039,6 @@
 
     function handlePaymentVerified() {
       stopPaymentPolling();
-      showToast("Payment Verified! Dispensing items...");
       switchTab("dispense");
       startDispenseSequence();
     }
@@ -1213,28 +1173,20 @@
     }
 
     function populateAdminFields() {
-      const upiInput = document.getElementById("admin-upi-id");
-      const merchantInput = document.getElementById("admin-merchant-name");
       const logoInput = document.getElementById("admin-logo-url");
       const taxInput = document.getElementById("admin-tax-percent");
       const extInput = document.getElementById("admin-external-url");
 
-      if (upiInput) upiInput.value = settings.upiId || DEFAULT_SETTINGS.upiId;
-      if (merchantInput) merchantInput.value = settings.merchantName || DEFAULT_SETTINGS.merchantName;
       if (logoInput) logoInput.value = settings.logoUrl || "";
       if (taxInput) taxInput.value = Number(settings.taxPercent ?? 5);
       if (extInput) extInput.value = settings.externalSyncUrl || settings.firebaseDbUrl || "";
     }
 
     async function saveAdminSettings() {
-      const upiInput = document.getElementById("admin-upi-id");
-      const merchantInput = document.getElementById("admin-merchant-name");
       const logoInput = document.getElementById("admin-logo-url");
       const taxInput = document.getElementById("admin-tax-percent");
       const extInput = document.getElementById("admin-external-url");
 
-      settings.upiId = (upiInput?.value || "").trim() || DEFAULT_SETTINGS.upiId;
-      settings.merchantName = (merchantInput?.value || "").trim() || DEFAULT_SETTINGS.merchantName;
       settings.logoUrl = normalizeImageUrl(logoInput?.value || "");
       const parsedTax = parseFloat(taxInput?.value);
       settings.taxPercent = Number.isFinite(parsedTax) && parsedTax >= 0 ? parsedTax : 5;
@@ -1446,4 +1398,3 @@
   </script>
 </body>
 </html>
-```
