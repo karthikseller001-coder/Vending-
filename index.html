@@ -144,7 +144,7 @@
             </div>
             <div>
               <span class="font-display font-bold text-xs text-neutral-800 block">Razorpay Dynamic QR</span>
-              <span class="text-[10px] text-neutral-400">Netlify Webhook Verified</span>
+              <span class="text-[10px] text-neutral-400">Webhook Auto-verified</span>
             </div>
           </div>
         </div>
@@ -906,7 +906,7 @@
     }
 
     // =========================================================================
-    // RAZORPAY DYNAMIC QR GENERATION & NETLIFY WEBHOOK VERIFICATION
+    // RAZORPAY DYNAMIC QR GENERATION & WEBHOOK PAYMENT VERIFICATION
     // =========================================================================
     function stopPaymentPolling() {
       if (paymentPollInterval) {
@@ -977,21 +977,21 @@
             qrImg.classList.remove("hidden");
           };
         }
-
-        if (upiText) upiText.textContent = `Razorpay QR ID: ${activeQrId}`;
+        if (qrText) upiText.textContent = `Razorpay QR ID: ${activeQrId}`;
         if (statusBadge) statusBadge.textContent = "Awaiting Payment";
         if (listenerText) listenerText.textContent = "Waiting for Razorpay Webhook confirmation...";
 
         startPaymentPolling(activeQrId);
       } catch (err) {
         console.error("Razorpay Dynamic QR Error:", err);
+        const detail = err?.message || "Server connection error";
         if (qrLoader) qrLoader.textContent = "Failed to load Razorpay QR";
-        if (upiText) upiText.textContent = err.message || "Server connection error";
+        if (upiText) upiText.textContent = `Reason: ${detail}`;
         if (statusBadge) {
           statusBadge.textContent = "QR Error";
           statusBadge.className = "text-xs font-bold text-red-600 bg-red-50 px-3 py-1 rounded-full";
         }
-        if (listenerText) listenerText.textContent = "Could not connect to Razorpay API. Check Netlify Env keys & retry.";
+        if (listenerText) listenerText.textContent = "Check /api/create-qr function, Netlify Env keys & Razorpay QR settings.";
         if (retryBtn) retryBtn.classList.remove("hidden");
       }
     }
