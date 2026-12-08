@@ -12,28 +12,22 @@ exports.handler = async (event) => {
 
   try {
     const { amount, items } = JSON.parse(event.body);
-    
-    // Convert Rupee amount topaise for Razorpay
-    const amountInPaise = Math.round(amount * 100);
+    const amountInPaise = Math.round(Number(amount) * 100);
 
     const options = {
-      type: "order_invoice",
+      type: "upi_qr",
       name: "VenduPro Smart Kiosk",
+      usage: "single_use",
+      fixed_amount: true,
+      payment_amount: amountInPaise,
       description: "Payment for Vending Items",
-      amount: amountInPaise,
-      currency: "INR",
-      customer: {
-        name: "Walk-in Customer",
-        email: "customer@vendupro.local",
-        contact: "9876543210"
-      },
       notes: {
-        itemsJson: JSON.stringify(items)
+        itemsJson: JSON.stringify(items || [])
       },
-      expire_by: Math.floor(Date.now() / 1000) + 600 // 10 minutes expiry
+      close_by: Math.floor(Date.now() / 1000) + 600
     };
 
-    const qrCode = await razorpay.qrcode.create(options);
+    const qrCode = await razorpay.qrCode.create(options);
 
     return {
       statusCode: 200,
