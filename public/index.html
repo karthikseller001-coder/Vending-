@@ -4,11 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>VenduPro Smart Vending Kiosk</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Google Fonts: Inter & Outfit -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -29,27 +26,16 @@
     }
   </script>
   <style>
-    .green-gradient {
-      background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
-    }
-    .hero-bg {
-      background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 100%);
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+    .green-gradient { background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%); }
+    .hero-bg { background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 100%); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="bg-neutral-900 font-sans antialiased text-neutral-800 flex items-center justify-center min-h-screen p-0 sm:p-4 lg:p-6 select-none">
 
-  <!-- Kiosk Frame Container -->
   <div class="w-full sm:max-w-[440px] lg:max-w-[780px] h-screen sm:h-[92vh] sm:max-h-[900px] bg-white sm:rounded-[36px] shadow-2xl flex flex-col justify-between relative overflow-hidden border border-neutral-800">
 
-    <!-- Top Sticky Header -->
     <header class="bg-white/90 backdrop-blur-md px-5 py-3.5 border-b border-gray-100 flex items-center justify-between shrink-0 z-30">
       <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('home')">
         <div class="w-9 h-9 green-gradient rounded-xl flex items-center justify-center text-white shadow-green">
@@ -61,7 +47,6 @@
         </div>
       </div>
       
-      <!-- Right Header Actions: ESP32 Status & Cart Shortcut -->
       <div class="flex items-center gap-2">
         <button onclick="openEsp32Modal()" class="relative p-2 rounded-xl bg-green-50 hover:bg-green-100 text-[#16A34A] transition" title="ESP32 IoT Status">
           <i data-lucide="cpu" class="w-5 h-5"></i>
@@ -74,10 +59,8 @@
       </div>
     </header>
 
-    <!-- Main Scrollable Screen Area -->
     <main id="main-container" class="flex-1 overflow-y-auto relative bg-white">
 
-      <!-- ==================== TAB 1: HOME SCREEN ==================== -->
       <section id="view-home" class="min-h-full flex flex-col justify-between hero-bg p-5 pb-6">
         <div class="mt-2">
           <div class="bg-white rounded-3xl p-4 shadow-card border border-green-100 inline-flex items-center justify-center">
@@ -103,7 +86,6 @@
           </div>
         </div>
 
-        <!-- Banner -->
         <div class="my-6 relative bg-gradient-to-br from-green-100/70 to-emerald-50 rounded-3xl p-5 border border-green-200/60 flex items-center justify-between shadow-card overflow-hidden">
           <div class="space-y-1.5 max-w-[180px] z-10">
             <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#16A34A]/10 text-[#16A34A] font-bold text-[10px]">MY Dr.</span>
@@ -127,7 +109,6 @@
           </div>
         </div>
 
-        <!-- Value Badges -->
         <div class="grid grid-cols-2 gap-3 pb-2">
           <div class="bg-white p-3 rounded-2xl shadow-card border border-gray-100 flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-green-50 text-[#16A34A] flex items-center justify-center shrink-0">
@@ -150,7 +131,6 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: MENU SCREEN ==================== -->
       <section id="view-menu" class="min-h-full p-5 lg:p-6 pb-24 space-y-4 hidden">
         <div class="flex items-center justify-between">
           <div>
@@ -167,12 +147,9 @@
           <input id="search-input" type="text" oninput="filterMenu()" placeholder="Search item or slot (e.g. P1, Balm)..." class="w-full bg-neutral-50 border border-gray-200 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
         </div>
 
-        <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar hidden"></div>
-
         <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5"></div>
       </section>
 
-      <!-- ==================== TAB 3: CART SCREEN ==================== -->
       <section id="view-cart" class="min-h-full p-5 pb-10 space-y-4 hidden">
         <div class="flex items-center justify-between">
           <div>
@@ -209,7 +186,6 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 4: PAYMENT SCREEN (RAZORPAY DYNAMIC QR) ==================== -->
       <section id="view-payment" class="min-h-full p-5 pb-10 flex flex-col items-center justify-between text-center hidden">
         <div class="w-full flex items-center justify-between">
           <button onclick="cancelPaymentAndBack()" class="px-3 py-1.5 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1">
@@ -242,7 +218,6 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 5: DISPENSE SCREEN ==================== -->
       <section id="view-dispense" class="min-h-full p-5 pb-10 flex flex-col items-center justify-center text-center space-y-6 hidden">
         <div class="w-20 h-20 rounded-3xl green-gradient text-white flex items-center justify-center shadow-green animate-bounce">
           <i data-lucide="package-check" class="w-10 h-10"></i>
@@ -259,7 +234,6 @@
         </button>
       </section>
 
-      <!-- ==================== TAB 6: ADMIN SCREEN ==================== -->
       <section id="view-admin" class="min-h-full p-5 pb-10 space-y-4 hidden">
         <div class="flex items-center justify-between">
           <div>
@@ -303,7 +277,6 @@
       </section>
     </main>
 
-    <!-- Floating Bottom Cart Bar -->
     <div id="floating-cart-bar" class="px-5 py-3 bg-white/95 backdrop-blur-md border-t border-gray-100 shrink-0 z-30 hidden">
       <button onclick="switchTab('cart')" class="w-full green-gradient text-white font-display font-bold text-sm py-3.5 px-5 rounded-2xl shadow-green flex items-center justify-between hover:opacity-95 transition transform active:scale-95">
         <div class="flex items-center gap-2">
@@ -314,10 +287,8 @@
       </button>
     </div>
 
-    <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-neutral-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 whitespace-nowrap"></div>
 
-    <!-- Admin PIN Lock Modal -->
     <div id="admin-lock-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-5">
       <div class="bg-white rounded-3xl p-5 w-full max-w-[340px] space-y-4 shadow-2xl">
         <div class="flex items-center justify-between">
@@ -335,7 +306,6 @@
       </div>
     </div>
 
-    <!-- ESP32 Status Modal -->
     <div id="esp32-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-5">
       <div class="bg-white rounded-3xl p-5 w-full max-w-[340px] space-y-3 shadow-2xl">
         <div class="flex items-center justify-between">
@@ -361,7 +331,6 @@
       </div>
     </div>
 
-    <!-- Admin Add / Edit Item Modal -->
     <div id="admin-item-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-5">
       <div class="bg-white rounded-3xl p-5 w-full max-w-[350px] space-y-3.5 shadow-2xl">
         <div class="flex items-center justify-between">
@@ -398,20 +367,11 @@
   </div>
 
   <script>
-    // =========================================================================
-    // NETLIFY SERVERLESS FUNCTIONS API BASE (Razorpay Dynamic QR & Webhooks)
-    // =========================================================================
     const API_BASE_URL = "/.netlify/functions";
-
-    // =========================================================================
-    // MOTOR TIMING CONFIGURATION
-    // =========================================================================
     const MOTOR_TRIGGER_SECONDS = 0.75;
     const INTER_ITEM_GAP_SECONDS = 2.0;
-
     const MOTOR_TRIGGER_MS = Math.round(MOTOR_TRIGGER_SECONDS * 1000);
     const INTER_ITEM_GAP_MS = Math.round(INTER_ITEM_GAP_SECONDS * 1000);
-
     const DEFAULT_FIREBASE_DB_URL = "";
 
     const STORAGE_KEY_PRODUCTS = "vendupro_products_v1";
@@ -435,21 +395,11 @@
       firebaseDbUrl: DEFAULT_FIREBASE_DB_URL
     };
 
-    let products = [];
-    let cart = [];
-    let settings = { ...DEFAULT_SETTINGS };
+    let products = [], cart = [], settings = { ...DEFAULT_SETTINGS };
     let currentTab = "home";
-    let dispenseTimer = null;
-    let dispenseStepTimers = [];
-    let dispenseRunId = 0;
-
-    // Razorpay Payment Polling State
-    let activeQrId = null;
-    let paymentPollInterval = null;
-
-    // Web Serial API variables for ESP32 USB connection
-    let serialPort = null;
-    let serialWriter = null;
+    let dispenseTimer = null, dispenseStepTimers = [], dispenseRunId = 0;
+    let activeQrId = null, paymentPollInterval = null;
+    let serialPort = null, serialWriter = null;
 
     function showToast(message) {
       try {
@@ -472,17 +422,10 @@
       if (!rawUrl || typeof rawUrl !== "string") return "";
       const trimmed = rawUrl.trim();
       if (!trimmed) return "";
-
       const fileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-      if (fileMatch && fileMatch[1]) {
-        return `https://drive.google.com/uc?export=view&id=${fileMatch[1]}`;
-      }
-
+      if (fileMatch && fileMatch[1]) return `https://drive.google.com/uc?export=view&id=${fileMatch[1]}`;
       const idMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (trimmed.includes("drive.google.com") && idMatch && idMatch[1]) {
-        return `https://drive.google.com/uc?export=view&id=${idMatch[1]}`;
-      }
-
+      if (trimmed.includes("drive.google.com") && idMatch && idMatch[1]) return `https://drive.google.com/uc?export=view&id=${idMatch[1]}`;
       return trimmed;
     }
 
@@ -495,23 +438,15 @@
       try {
         const savedProducts = localStorage.getItem(STORAGE_KEY_PRODUCTS);
         products = savedProducts ? JSON.parse(savedProducts) : DEFAULT_PRODUCTS.map(p => ({ ...p }));
-      } catch (e) {
-        products = DEFAULT_PRODUCTS.map(p => ({ ...p }));
-      }
-
+      } catch (e) { products = DEFAULT_PRODUCTS.map(p => ({ ...p })); }
       try {
         const savedCart = localStorage.getItem(STORAGE_KEY_CART);
         cart = savedCart ? JSON.parse(savedCart) : [];
-      } catch (e) {
-        cart = [];
-      }
-
+      } catch (e) { cart = []; }
       try {
         const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
         settings = savedSettings ? { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) } : { ...DEFAULT_SETTINGS };
-      } catch (e) {
-        settings = { ...DEFAULT_SETTINGS };
-      }
+      } catch (e) { settings = { ...DEFAULT_SETTINGS }; }
     }
 
     function saveState() {
@@ -519,140 +454,13 @@
         localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
         localStorage.setItem(STORAGE_KEY_CART, JSON.stringify(cart));
         localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
-      } catch (e) {
-        console.error("Error saving state:", e);
-      }
-    }
-
-    function getFirebaseConfigEndpoint() {
-      const base = (settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL || "").trim().replace(/\/+$/, "");
-      if (!base) return "";
-      return `${base}/kioskConfig.json`;
-    }
-
-    async function pullFirebaseConfig(silent = true) {
-      const endpoint = getFirebaseConfigEndpoint();
-      if (!endpoint) return;
-      try {
-        const res = await fetch(endpoint);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        if (!data) return;
-
-        if (Array.isArray(data.products) && data.products.length > 0) {
-          products = data.products;
-        }
-        if (data.settings && typeof data.settings === "object") {
-          settings = { ...settings, ...data.settings, firebaseDbUrl: settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL };
-        }
-        saveState();
-        applyBrandingAndSettings();
-        renderMenu();
-        updateCartUI();
-        if (currentTab === "admin") renderAdminProducts();
-        if (!silent) showToast("Synced from Firebase!");
-      } catch (err) {
-        console.warn("Firebase pull failed:", err);
-        if (!silent) showToast("Firebase sync failed");
-      }
-    }
-
-    async function pushFirebaseConfig() {
-      const endpoint = getFirebaseConfigEndpoint();
-      if (!endpoint) return false;
-      try {
-        const payload = {
-          products,
-          settings: {
-            logoUrl: settings.logoUrl,
-            taxPercent: settings.taxPercent,
-            externalSyncUrl: settings.externalSyncUrl
-          },
-          updatedAt: Date.now()
-        };
-        const res = await fetch(endpoint, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return true;
-      } catch (err) {
-        console.warn("Firebase push failed:", err);
-        return false;
-      }
-    }
-
-    async function connectSerialPort() {
-      if (!("serial" in navigator)) {
-        showToast("Web Serial not supported in this browser. Use Chrome/Edge.");
-        return;
-      }
-      try {
-        serialPort = await navigator.serial.requestPort();
-        await serialPort.open({ baudRate: 115200 });
-        const textEncoder = new TextEncoderStream();
-        textEncoder.readable.pipeTo(serialPort.writable);
-        serialWriter = textEncoder.writable.getWriter();
-
-        updateSerialStatusUI(true);
-        showToast("ESP32 USB Serial Connected!");
-      } catch (err) {
-        console.error("Serial connect error:", err);
-        showToast("Serial connection cancelled or failed");
-      }
-    }
-
-    async function disconnectSerialPort() {
-      try {
-        if (serialWriter) {
-          await serialWriter.close();
-          serialWriter = null;
-        }
-        if (serialPort) {
-          await serialPort.close();
-          serialPort = null;
-        }
-      } catch (e) {
-        console.warn("Serial disconnect warning:", e);
-      }
-      updateSerialStatusUI(false);
-      showToast("ESP32 Disconnected");
-    }
-
-    function updateSerialStatusUI(connected) {
-      const statusEl = document.getElementById("esp32-serial-status");
-      const connectBtn = document.getElementById("esp32-connect-btn");
-      const disconnectBtn = document.getElementById("esp32-disconnect-btn");
-      if (statusEl) {
-        statusEl.textContent = connected ? "Connected via USB (115200)" : "Not Connected";
-        statusEl.className = connected ? "text-emerald-600 font-bold" : "text-amber-600 font-bold";
-      }
-      if (connectBtn) connectBtn.textContent = connected ? "Connected" : "Connect USB Serial";
-      if (disconnectBtn) {
-        if (connected) disconnectBtn.classList.remove("hidden");
-        else disconnectBtn.classList.add("hidden");
-      }
-    }
-
-    async function sendSerialCommand(command) {
-      console.log("[ESP32 SERIAL TX]:", command.trim());
-      if (!serialWriter) return false;
-      try {
-        await serialWriter.write(command);
-        return true;
-      } catch (err) {
-        console.error("Serial write failed:", err);
-        updateSerialStatusUI(false);
-        return false;
-      }
+      } catch (e) { console.error("Error saving state:", e); }
     }
 
     function applyBrandingAndSettings() {
       const logoImg = document.getElementById("home-brand-logo");
       const svgLogo = document.getElementById("mydr-svg-logo");
       const normalizedLogo = normalizeImageUrl(settings.logoUrl || DEFAULT_SETTINGS.logoUrl);
-
       if (logoImg) {
         if (normalizedLogo) {
           logoImg.src = normalizedLogo;
@@ -663,77 +471,41 @@
           if (svgLogo) svgLogo.classList.remove("hidden");
         }
       }
-
       const taxDisplay = document.getElementById("tax-percent-display");
-      if (taxDisplay) {
-        taxDisplay.textContent = Number(settings.taxPercent ?? 5);
-      }
-
-      const timingSummary = document.getElementById("esp32-timing-summary");
-      if (timingSummary) {
-        timingSummary.textContent = `Trigger: ${MOTOR_TRIGGER_SECONDS}s (${MOTOR_TRIGGER_MS}ms) • Gap: ${INTER_ITEM_GAP_SECONDS}s`;
-      }
+      if (taxDisplay) taxDisplay.textContent = Number(settings.taxPercent ?? 5);
     }
 
     function switchTab(tabName) {
-      if (currentTab === "payment" && tabName !== "payment") {
-        stopPaymentPolling();
-      }
-
+      if (currentTab === "payment" && tabName !== "payment") stopPaymentPolling();
       currentTab = tabName;
-      const views = ["home", "menu", "cart", "payment", "dispense", "admin"];
-      views.forEach(v => {
+      ["home", "menu", "cart", "payment", "dispense", "admin"].forEach(v => {
         const el = document.getElementById(`view-${v}`);
-        if (el) {
-          if (v === tabName) el.classList.remove("hidden");
-          else el.classList.add("hidden");
-        }
+        if (el) el.classList.toggle("hidden", v !== tabName);
       });
-
       const mainContainer = document.getElementById("main-container");
       if (mainContainer) mainContainer.scrollTop = 0;
-
-      if (tabName === "menu") {
-        renderMenu();
-      } else if (tabName === "cart") {
-        renderCart();
-      } else if (tabName === "payment") {
-        renderPaymentQR();
-      } else if (tabName === "admin") {
-        populateAdminFields();
-        renderAdminProducts();
-      }
-
+      if (tabName === "menu") renderMenu();
+      else if (tabName === "cart") renderCart();
+      else if (tabName === "payment") renderPaymentQR();
+      else if (tabName === "admin") { populateAdminFields(); renderAdminProducts(); }
       updateCartUI();
       if (window.lucide) lucide.createIcons();
     }
 
-    function filterMenu() {
-      renderMenu();
-    }
+    function filterMenu() { renderMenu(); }
 
     function renderMenu() {
       const grid = document.getElementById("products-grid");
       if (!grid) return;
-
       const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
       const filtered = products.filter(item => {
         if (!query) return true;
-        return (
-          (item.name && item.name.toLowerCase().includes(query)) ||
-          (item.slot && item.slot.toLowerCase().includes(query))
-        );
+        return (item.name && item.name.toLowerCase().includes(query)) || (item.slot && item.slot.toLowerCase().includes(query));
       });
-
       if (filtered.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-2 sm:col-span-3 text-center py-10 text-neutral-400 text-xs">
-            No items match your search.
-          </div>
-        `;
+        grid.innerHTML = '<col-span-2 sm="col-span-3" class="text-center py-10 text-neutral-400 text-xs">No items match your search.</col-span-2>';
         return;
       }
-
       grid.innerHTML = filtered.map(item => {
         const fallbackSrc = getFallbackProductVisual(item.slot, item.name);
         const imgSrc = normalizeImageUrl(item.image) || fallbackSrc;
@@ -760,21 +532,11 @@
     function addToCart(productId) {
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
-
       const existing = cart.find(c => c.id === productId);
-      if (existing) {
-        existing.qty += 1;
-      } else {
-        cart.push({
-          id: prod.id,
-          slot: prod.slot,
-          name: prod.name,
-          price: Number(prod.price || 0),
-          image: prod.image,
-          qty: 1
-        });
+      if (existing) existing.qty += 1;
+      else {
+        cart.push({ id: prod.id, slot: prod.slot, name: prod.name, price: Number(prod.price || 0), image: prod.image, qty: 1 });
       }
-
       saveState();
       updateCartUI();
       showToast(`${prod.name} added to cart`);
@@ -784,21 +546,13 @@
       const idx = cart.findIndex(c => c.id === productId);
       if (idx === -1) return;
       cart[idx].qty += delta;
-      if (cart[idx].qty <= 0) {
-        cart.splice(idx, 1);
-      }
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
       saveState();
       renderCart();
       updateCartUI();
     }
 
-    function clearCart() {
-      cart = [];
-      saveState();
-      renderCart();
-      updateCartUI();
-      showToast("Cart cleared");
-    }
+    function clearCart() { cart = []; saveState(); renderCart(); updateCartUI(); showToast("Cart cleared"); }
 
     function getCartTotals() {
       const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 1), 0);
@@ -811,30 +565,19 @@
 
     function updateCartUI() {
       const { total, totalCount } = getCartTotals();
-
       const badge = document.getElementById("cart-badge");
       if (badge) {
-        if (totalCount > 0) {
-          badge.textContent = totalCount;
-          badge.classList.remove("hidden");
-        } else {
-          badge.classList.add("hidden");
-        }
+        badge.textContent = totalCount;
+        badge.classList.toggle("hidden", totalCount === 0);
       }
-
       const floatingBar = document.getElementById("floating-cart-bar");
       const floatingCount = document.getElementById("floating-cart-count");
       const floatingTotal = document.getElementById("floating-cart-total");
-
       if (floatingBar) {
         const showFloating = totalCount > 0 && (currentTab === "home" || currentTab === "menu");
-        if (showFloating) {
-          floatingBar.classList.remove("hidden");
-          if (floatingCount) floatingCount.textContent = `${totalCount} item${totalCount > 1 ? "s" : ""}`;
-          if (floatingTotal) floatingTotal.textContent = `₹${total}`;
-        } else {
-          floatingBar.classList.add("hidden");
-        }
+        floatingBar.classList.toggle("hidden", !showFloating);
+        if (floatingCount) floatingCount.textContent = `${totalCount} item${totalCount > 1 ? "s" : ""}`;
+        if (floatingTotal) floatingTotal.textContent = `₹${total}`;
       }
     }
 
@@ -843,24 +586,14 @@
       const summaryCard = document.getElementById("cart-summary-card");
       const checkoutWrapper = document.getElementById("checkout-btn-wrapper");
       const clearBtn = document.getElementById("clear-cart-btn");
-
       if (!container) return;
-
       if (cart.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-12 bg-neutral-50 rounded-3xl border border-dashed border-gray-200 space-y-3">
-            <p class="text-xs text-neutral-500 font-medium">Your cart is empty.</p>
-            <button onclick="switchTab('menu')" class="px-4 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green">
-              Browse Menu
-            </button>
-          </div>
-        `;
+        container.innerHTML = `<div class="text-center py-12 bg-neutral-50 rounded-3xl border border-dashed border-gray-200 space-y-3"><p class="text-xs text-neutral-500 font-medium">Your cart is empty.</p><button onclick="switchTab('menu')" class="px-4 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green">Browse Menu</button></div>`;
         if (summaryCard) summaryCard.classList.add("hidden");
         if (checkoutWrapper) checkoutWrapper.classList.add("hidden");
         if (clearBtn) clearBtn.classList.add("hidden");
         return;
       }
-
       if (clearBtn) clearBtn.classList.remove("hidden");
       if (summaryCard) summaryCard.classList.remove("hidden");
       if (checkoutWrapper) checkoutWrapper.classList.remove("hidden");
@@ -886,44 +619,25 @@
       }).join("");
 
       const { subtotal, tax, total } = getCartTotals();
-      const subEl = document.getElementById("cart-subtotal");
-      const taxEl = document.getElementById("cart-tax");
-      const totEl = document.getElementById("cart-total");
-      const taxPctEl = document.getElementById("tax-percent-display");
-
-      if (subEl) subEl.textContent = `₹${subtotal}`;
-      if (taxEl) taxEl.textContent = `₹${tax}`;
-      if (totEl) totEl.textContent = `₹${total}`;
-      if (taxPctEl) taxPctEl.textContent = Number(settings.taxPercent ?? 5);
+      if (document.getElementById("cart-subtotal")) document.getElementById("cart-subtotal").textContent = `₹${subtotal}`;
+      if (document.getElementById("cart-tax")) document.getElementById("cart-tax").textContent = `₹${tax}`;
+      if (document.getElementById("cart-total")) document.getElementById("cart-total").textContent = `₹${total}`;
     }
 
     function proceedToPayment() {
-      if (cart.length === 0) {
-        showToast("Your cart is empty");
-        return;
-      }
+      if (cart.length === 0) { showToast("Your cart is empty"); return; }
       switchTab("payment");
     }
 
-    // =========================================================================
-    // RAZORPAY DYNAMIC QR GENERATION & WEBHOOK PAYMENT VERIFICATION
-    // =========================================================================
     function stopPaymentPolling() {
-      if (paymentPollInterval) {
-        clearInterval(paymentPollInterval);
-        paymentPollInterval = null;
-      }
+      if (paymentPollInterval) { clearInterval(paymentPollInterval); paymentPollInterval = null; }
       activeQrId = null;
     }
 
-    function cancelPaymentAndBack() {
-      stopPaymentPolling();
-      switchTab("cart");
-    }
+    function cancelPaymentAndBack() { stopPaymentPolling(); switchTab("cart"); }
 
     async function renderPaymentQR() {
       stopPaymentPolling();
-
       const { total } = getCartTotals();
       const amountText = document.getElementById("qr-amount-text");
       const upiText = document.getElementById("upi-id-display");
@@ -935,18 +649,11 @@
 
       if (amountText) amountText.textContent = `Amount: ₹${total}`;
       if (upiText) upiText.textContent = "Connecting to Netlify Razorpay API...";
-      if (statusBadge) {
-        statusBadge.textContent = "Creating QR...";
-        statusBadge.className = "text-xs font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full";
-      }
+      if (statusBadge) { statusBadge.textContent = "Creating QR..."; statusBadge.className = "text-xs font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full"; }
       if (listenerText) listenerText.textContent = "Generating Razorpay Dynamic QR...";
       if (retryBtn) retryBtn.classList.add("hidden");
-
       if (qrImg) qrImg.classList.add("hidden");
-      if (qrLoader) {
-        qrLoader.textContent = "Generating Razorpay QR...";
-        qrLoader.classList.remove("hidden");
-      }
+      if (qrLoader) { qrLoader.textContent = "Generating Razorpay QR..."; qrLoader.classList.remove("hidden"); }
 
       try {
         const res = await fetch(`${API_BASE_URL}/create-qr`, {
@@ -957,49 +664,22 @@
             items: cart.map(c => ({ slot: c.slot, name: c.name, qty: c.qty, price: c.price }))
           })
         });
-
         const rawText = await res.text();
         let data = {};
-        try {
-          data = JSON.parse(rawText);
-        } catch (parseErr) {
-          throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 120) || "Non-JSON response"}`);
-        }
-
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} - ${data.error || data.message || "Failed to generate Razorpay QR"}`);
-        }
-
+        try { data = JSON.parse(rawText); } catch (e) { throw new Error(`HTTP ${res.status}: Non-JSON response`); }
+        if (!res.ok) throw new Error(data.error || data.message || "Failed to generate QR");
         const qrImageUrl = data.image_url || data.qr_url || data.qrCodeUrl || (data.qr && data.qr.image_url);
         activeQrId = data.qr_id || data.id || (data.qr && data.qr.id) || null;
-
-        if (!qrImageUrl || !activeQrId) {
-          throw new Error("Missing image_url or qr_id in Razorpay response");
-        }
+        if (!qrImageUrl || !activeQrId) throw new Error("Missing image_url or qr_id");
 
         if (qrImg) {
           qrImg.src = qrImageUrl;
-          qrImg.onload = () => {
-            if (qrLoader) qrLoader.classList.add("hidden");
-            qrImg.classList.remove("hidden");
-          };
+          qrImg.onload = () => { if (qrLoader) qrLoader.classList.add("hidden"); qrImg.classList.remove("hidden"); };
         }
-
         if (upiText) upiText.textContent = `Razorpay QR ID: ${activeQrId}`;
-        if (statusBadge) statusBadge.textContent = "Awaiting Payment";
-        if (listenerText) listenerText.textContent = "Waiting for Razorpay Webhook confirmation...";
-
         startPaymentPolling(activeQrId);
       } catch (err) {
-        console.error("Razorpay Dynamic QR Error:", err);
-        const detail = err?.message || "Server connection error";
         if (qrLoader) qrLoader.textContent = "Failed to load Razorpay QR";
-        if (upiText) upiText.textContent = detail;
-        if (statusBadge) {
-          statusBadge.textContent = "QR Error";
-          statusBadge.className = "text-xs font-bold text-red-600 bg-red-50 px-3 py-1 rounded-full";
-        }
-        if (listenerText) listenerText.textContent = "Check Netlify Functions & Env Keys, then Retry.";
         if (retryBtn) retryBtn.classList.remove("hidden");
       }
     }
@@ -1007,385 +687,21 @@
     function startPaymentPolling(qrId) {
       stopPaymentPolling();
       activeQrId = qrId;
-
       paymentPollInterval = setInterval(async () => {
-        if (currentTab !== "payment" || !activeQrId) {
-          stopPaymentPolling();
-          return;
-        }
-
+        if (currentTab !== "payment" || !activeQrId) { stopPaymentPolling(); return; }
         try {
           const res = await fetch(`${API_BASE_URL}/check-payment?qr_id=${encodeURIComponent(activeQrId)}`);
           if (!res.ok) return;
           const data = await res.json();
-
-          const isPaid =
-            data.paid === true ||
-            data.status === "paid" ||
-            data.status === "captured" ||
-            data.payment_status === "captured" ||
-            (data.payments_count_received && data.payments_count_received > 0);
-
-          if (isPaid) {
+          if (data.paid || data.status === "paid" || data.status === "captured") {
             stopPaymentPolling();
-            showToast("Payment Verified via Webhook! Dispensing items...");
             handlePaymentVerified();
           }
-        } catch (err) {
-          console.warn("Payment status check error:", err);
-        }
+        } catch (e) {}
       }, 2000);
     }
 
-    function handlePaymentVerified() {
-      stopPaymentPolling();
-      switchTab("dispense");
-      startDispenseSequence();
-    }
-
-    function clearDispenseTimers() {
-      clearInterval(dispenseTimer);
-      dispenseStepTimers.forEach(t => clearTimeout(t));
-      dispenseStepTimers = [];
-    }
-
-    function startDispenseSequence() {
-      clearDispenseTimers();
-      dispenseRunId += 1;
-      const runId = dispenseRunId;
-
-      const statusEl = document.getElementById("dispense-status-label");
-      const subEl = document.getElementById("dispense-sub-label");
-      const barEl = document.getElementById("dispense-progress-bar");
-      const doneBtn = document.getElementById("dispense-done-btn");
-
-      if (barEl) barEl.style.width = "0%";
-      if (doneBtn) doneBtn.classList.add("hidden");
-
-      const dispenseQueue = [];
-      cart.forEach(item => {
-        const qty = Math.max(1, Number(item.qty || 1));
-        for (let i = 0; i < qty; i++) {
-          dispenseQueue.push({ slot: item.slot || "ITEM", name: item.name || "Item" });
-        }
-      });
-
-      const slots = [...new Set(dispenseQueue.map(q => q.slot))].join(", ");
-
-      if (dispenseQueue.length === 0) {
-        if (barEl) barEl.style.width = "100%";
-        if (statusEl) statusEl.textContent = "Dispense Complete!";
-        if (subEl) subEl.textContent = "Thank you for your purchase!";
-        if (doneBtn) doneBtn.classList.remove("hidden");
-        return;
-      }
-
-      const totalSteps = dispenseQueue.length;
-
-      function triggerNextMotor(index) {
-        if (runId !== dispenseRunId) return;
-
-        if (index >= totalSteps) {
-          if (barEl) barEl.style.width = "100%";
-          if (statusEl) statusEl.textContent = "Dispense Complete!";
-          if (subEl) subEl.textContent = slots ? `Collected from slot(s): ${slots}` : "Thank you for your purchase!";
-          if (doneBtn) doneBtn.classList.remove("hidden");
-          cart = [];
-          saveState();
-          updateCartUI();
-          return;
-        }
-
-        const currentItem = dispenseQueue[index];
-        sendSerialCommand(`DISPENSE:${currentItem.slot}:${MOTOR_TRIGGER_MS}\n`);
-        if (statusEl) statusEl.textContent = `Triggering Slot ${currentItem.slot} (${index + 1}/${totalSteps})`;
-        if (subEl) subEl.textContent = `Motor ON for ${MOTOR_TRIGGER_SECONDS}s • ${currentItem.name}`;
-        if (barEl) barEl.style.width = `${Math.round(((index + 0.4) / totalSteps) * 100)}%`;
-
-        const stopMotorTimer = setTimeout(() => {
-          if (runId !== dispenseRunId) return;
-
-          sendSerialCommand(`STOP:${currentItem.slot}\n`);
-          if (barEl) barEl.style.width = `${Math.round(((index + 1) / totalSteps) * 100)}%`;
-
-          if (index + 1 < totalSteps) {
-            if (statusEl) statusEl.textContent = `Slot ${currentItem.slot} Done — Waiting ${INTER_ITEM_GAP_SECONDS}s...`;
-            if (subEl) subEl.textContent = `Next: Slot ${dispenseQueue[index + 1].slot} (${dispenseQueue[index + 1].name})`;
-
-            const gapTimer = setTimeout(() => {
-              triggerNextMotor(index + 1);
-            }, INTER_ITEM_GAP_MS);
-            dispenseStepTimers.push(gapTimer);
-          } else {
-            triggerNextMotor(index + 1);
-          }
-        }, MOTOR_TRIGGER_MS);
-
-        dispenseStepTimers.push(stopMotorTimer);
-      }
-
-      triggerNextMotor(0);
-    }
-
-    function finishOrderSession() {
-      clearDispenseTimers();
-      switchTab("home");
-    }
-
-    // Admin PIN & Panel Functions
-    function openAdminLockModal() {
-      const modal = document.getElementById("admin-lock-modal");
-      const input = document.getElementById("admin-pin-input");
-      const err = document.getElementById("admin-pin-error");
-      if (err) err.classList.add("hidden");
-      if (input) {
-        input.value = "";
-        setTimeout(() => input.focus(), 50);
-      }
-      if (modal) {
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
-      }
-    }
-
-    function closeAdminLockModal() {
-      const modal = document.getElementById("admin-lock-modal");
-      if (modal) {
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
-      }
-    }
-
-    function verifyAdminPin() {
-      const input = document.getElementById("admin-pin-input");
-      const err = document.getElementById("admin-pin-error");
-      const val = (input?.value || "").trim();
-      if (val === ADMIN_PIN) {
-        closeAdminLockModal();
-        switchTab("admin");
-      } else {
-        if (err) err.classList.remove("hidden");
-      }
-    }
-
-    function exitAdminMode() {
-      switchTab("home");
-    }
-
-    function populateAdminFields() {
-      const logoInput = document.getElementById("admin-logo-url");
-      const taxInput = document.getElementById("admin-tax-percent");
-      const extInput = document.getElementById("admin-external-url");
-
-      if (logoInput) logoInput.value = settings.logoUrl || "";
-      if (taxInput) taxInput.value = Number(settings.taxPercent ?? 5);
-      if (extInput) extInput.value = settings.externalSyncUrl || settings.firebaseDbUrl || "";
-    }
-
-    async function saveAdminSettings() {
-      const logoInput = document.getElementById("admin-logo-url");
-      const taxInput = document.getElementById("admin-tax-percent");
-      const extInput = document.getElementById("admin-external-url");
-
-      settings.logoUrl = normalizeImageUrl(logoInput?.value || "");
-      const parsedTax = parseFloat(taxInput?.value);
-      settings.taxPercent = Number.isFinite(parsedTax) && parsedTax >= 0 ? parsedTax : 5;
-
-      const extVal = (extInput?.value || "").trim();
-      settings.externalSyncUrl = extVal;
-      if (extVal.includes("firebaseio.com")) {
-        settings.firebaseDbUrl = extVal;
-      }
-
-      saveState();
-      applyBrandingAndSettings();
-      const pushed = await pushFirebaseConfig();
-      showToast(pushed ? "Saved & synced to all phones!" : "Settings saved locally");
-    }
-
-    async function saveIndividualPhotoUrl(productId) {
-      const input = document.getElementById(`admin-photo-input-${productId}`);
-      const prod = products.find(p => p.id === productId);
-      if (!prod || !input) return;
-
-      prod.image = normalizeImageUrl(input.value);
-      input.value = prod.image;
-      saveState();
-      renderMenu();
-      const pushed = await pushFirebaseConfig();
-      showToast(pushed ? `${prod.slot} photo updated & synced!` : `${prod.slot} photo saved`);
-    }
-
-    function renderAdminProducts() {
-      const list = document.getElementById("admin-products-list");
-      if (!list) return;
-
-      if (products.length === 0) {
-        list.innerHTML = `<p class="text-xs text-neutral-400 text-center py-4">No menu items yet. Click + Add Item.</p>`;
-        return;
-      }
-
-      list.innerHTML = products.map(item => `
-        <div class="p-3 rounded-2xl bg-neutral-50 border border-gray-200 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-green-100 text-[#16A34A]">${item.slot}</span>
-              <span class="font-display font-bold text-xs text-neutral-900 ml-1">${item.name}</span>
-              <span class="text-xs font-semibold text-neutral-500 ml-1">• ₹${item.price}</span>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="editProductModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-neutral-700 text-[11px] font-bold hover:bg-neutral-100">Edit</button>
-              <button onclick="deleteProduct('${item.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-bold hover:bg-red-100">Delete</button>
-            </div>
-          </div>
-          <div class="flex gap-1.5">
-            <input id="admin-photo-input-${item.id}" type="text" value="${item.image || ""}" placeholder="Paste Photo URL or Google Drive link" class="flex-1 bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-[11px] font-mono text-neutral-800 focus:outline-none focus:border-[#16A34A]" />
-            <button onclick="saveIndividualPhotoUrl('${item.id}')" class="px-3 py-1.5 rounded-xl bg-neutral-900 text-white text-[11px] font-bold shrink-0 hover:bg-neutral-800">Save URL</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function addNewProductModal() {
-      document.getElementById("admin-item-modal-title").textContent = "Add Menu Item";
-      document.getElementById("admin-item-id").value = "";
-      document.getElementById("admin-item-name").value = "";
-      document.getElementById("admin-item-slot").value = `P${products.length + 1}`;
-      document.getElementById("admin-item-price").value = "32";
-      document.getElementById("admin-item-image").value = "";
-
-      const modal = document.getElementById("admin-item-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function editProductModal(productId) {
-      const prod = products.find(p => p.id === productId);
-      if (!prod) return;
-
-      document.getElementById("admin-item-modal-title").textContent = "Edit Menu Item";
-      document.getElementById("admin-item-id").value = prod.id;
-      document.getElementById("admin-item-name").value = prod.name || "";
-      document.getElementById("admin-item-slot").value = prod.slot || "";
-      document.getElementById("admin-item-price").value = prod.price ?? 0;
-      document.getElementById("admin-item-image").value = prod.image || "";
-
-      const modal = document.getElementById("admin-item-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeAdminItemModal() {
-      const modal = document.getElementById("admin-item-modal");
-      if (modal) {
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
-      }
-    }
-
-    async function saveAdminItemModal() {
-      const idVal = document.getElementById("admin-item-id").value.trim();
-      const nameVal = document.getElementById("admin-item-name").value.trim();
-      const slotVal = document.getElementById("admin-item-slot").value.trim() || `P${products.length + 1}`;
-      const priceVal = parseFloat(document.getElementById("admin-item-price").value);
-      const imgVal = normalizeImageUrl(document.getElementById("admin-item-image").value);
-
-      if (!nameVal) {
-        showToast("Please enter an item name");
-        return;
-      }
-
-      const cleanPrice = Number.isFinite(priceVal) && priceVal >= 0 ? priceVal : 0;
-
-      if (idVal) {
-        const idx = products.findIndex(p => p.id === idVal);
-        if (idx !== -1) {
-          products[idx] = {
-            ...products[idx],
-            name: nameVal,
-            slot: slotVal,
-            price: cleanPrice,
-            image: imgVal || products[idx].image
-          };
-        }
-      } else {
-        products.push({
-          id: "p_" + Date.now(),
-          slot: slotVal,
-          name: nameVal,
-          price: cleanPrice,
-          category: "MY Dr.",
-          image: imgVal || "15989.jpg"
-        });
-      }
-
-      saveState();
-      renderAdminProducts();
-      renderMenu();
-      closeAdminItemModal();
-      const pushed = await pushFirebaseConfig();
-      showToast(pushed ? "Item saved & synced!" : "Item saved");
-    }
-
-    async function deleteProduct(productId) {
-      products = products.filter(p => p.id !== productId);
-      cart = cart.filter(c => c.id !== productId);
-      saveState();
-      renderAdminProducts();
-      renderMenu();
-      updateCartUI();
-      const pushed = await pushFirebaseConfig();
-      showToast(pushed ? "Item deleted & synced!" : "Item deleted");
-    }
-
-    async function syncFromMasterDashboard() {
-      const urlInput = document.getElementById("admin-external-url");
-      const rawUrl = (urlInput?.value || settings.externalSyncUrl || "").trim();
-      if (!rawUrl) {
-        showToast("Enter a sync URL first");
-        return;
-      }
-
-      if (rawUrl.includes("firebaseio.com")) {
-        settings.firebaseDbUrl = rawUrl.replace(/\/+$/, "");
-        saveState();
-        await pullFirebaseConfig(false);
-        return;
-      }
-
-      try {
-        const res = await fetch(rawUrl);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        if (Array.isArray(data.products)) {
-          products = data.products;
-          saveState();
-          renderMenu();
-          renderAdminProducts();
-          showToast("Menu synced from URL");
-        } else {
-          showToast("Invalid JSON format");
-        }
-      } catch (e) {
-        showToast("Could not fetch sync URL");
-      }
-    }
-
-    function openEsp32Modal() {
-      const modal = document.getElementById("esp32-modal");
-      if (modal) {
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
-      }
-    }
-
-    function closeEsp32Modal() {
-      const modal = document.getElementById("esp32-modal");
-      if (modal) {
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
-      }
-    }
+    function handlePaymentVerified() { switchTab("dispense"); startDispenseSequence(); }
 
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
@@ -1393,7 +709,6 @@
       renderMenu();
       updateCartUI();
       if (window.lucide) lucide.createIcons();
-      pullFirebaseConfig(true);
     });
   </script>
 </body>
