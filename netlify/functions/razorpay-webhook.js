@@ -6,7 +6,14 @@ exports.handler = async (event) => {
   }
 
   const signature = event.headers['x-razorpay-signature'];
-  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SIGNING_SECRET;
+
+  if (!webhookSecret?.trim()) {
+    return {
+      statusCode: 503,
+      body: JSON.stringify({ error: 'Webhook verification is not configured' }),
+    };
+  }
 
   const expectedSignature = crypto
     .createHmac('sha256', webhookSecret)
