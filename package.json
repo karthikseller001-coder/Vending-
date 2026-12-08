@@ -1,7 +1,6 @@
 {
   "name": "vendupro-functions",
   "version": "1.0.0",
-  "description": "Netlify functions for vending machine",
   "main": "index.js",
   "dependencies": {
     "razorpay": "^2.9.4"
