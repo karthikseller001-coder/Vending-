@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#16A34A" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="VenduPro" />
   <title>VenduPro Smart Vending Kiosk</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -29,6 +34,13 @@
     }
   </script>
   <style>
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
     .green-gradient {
       background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
     }
@@ -44,33 +56,35 @@
     }
   </style>
 </head>
-<body class="bg-neutral-900 font-sans antialiased text-neutral-800 flex items-center justify-center min-h-screen p-0 sm:p-4 lg:p-6 select-none">
+<body class="bg-white font-sans antialiased text-neutral-800 select-none">
 
-  <!-- Kiosk Frame Container -->
-  <div class="w-full sm:max-w-[440px] lg:max-w-[780px] h-screen sm:h-[92vh] sm:max-h-[900px] bg-white sm:rounded-[36px] shadow-2xl flex flex-col justify-between relative overflow-hidden border border-neutral-800">
+  <!-- Full-Screen Responsive App Container (Mobile, Tablet & Desktop) -->
+  <div class="w-full h-[100dvh] bg-white flex flex-col justify-between relative overflow-hidden">
 
     <!-- Top Sticky Header -->
-    <header class="bg-white/90 backdrop-blur-md px-5 py-3.5 border-b border-gray-100 flex items-center justify-between shrink-0 z-30">
-      <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('home')">
-        <div class="w-9 h-9 green-gradient rounded-xl flex items-center justify-center text-white shadow-green">
-          <i data-lucide="zap" class="w-5 h-5"></i>
+    <header class="bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-10 py-3.5 border-b border-gray-100 shrink-0 z-30">
+      <div class="w-full max-w-6xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="handleLogoTap()">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 green-gradient rounded-xl flex items-center justify-center text-white shadow-green">
+            <i data-lucide="zap" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="font-display font-bold text-base sm:text-lg text-neutral-900 tracking-tight brand-name-text">Vendu<span class="text-[#16A34A]">Pro</span></h1>
+            <span class="text-[9px] sm:text-[10px] text-neutral-400 font-medium block -mt-1">Smart Kiosk IoT</span>
+          </div>
         </div>
-        <div>
-          <h1 class="font-display font-bold text-base text-neutral-900 tracking-tight brand-name-text">Vendu<span class="text-[#16A34A]">Pro</span></h1>
-          <span class="text-[9px] text-neutral-400 font-medium block -mt-1">Smart Kiosk IoT</span>
+        
+        <!-- Right Header Actions: Install App (PWA) & Cart Shortcut -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden px-3 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-[#16A34A] border border-green-200 text-xs font-bold flex items-center gap-1.5 transition" title="Install Web App">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Install App</span>
+          </button>
+          <button id="header-cart-btn" onclick="switchTab('cart')" class="relative p-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition" title="Cart">
+            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+            <span id="cart-badge" class="absolute -top-1 -right-1 bg-[#16A34A] text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm hidden">0</span>
+          </button>
         </div>
-      </div>
-      
-      <!-- Right Header Actions: ESP32 Status & Cart Shortcut -->
-      <div class="flex items-center gap-2">
-        <button onclick="openEsp32Modal()" class="relative p-2 rounded-xl bg-green-50 hover:bg-green-100 text-[#16A34A] transition" title="ESP32 IoT Status">
-          <i data-lucide="cpu" class="w-5 h-5"></i>
-      <!-- Right Header Actions: Cart Shortcut -->
-      <div class="flex items-center gap-2">
-        <button id="header-cart-btn" onclick="switchTab('cart')" class="relative p-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition" title="Cart">
-          <i data-lucide="shopping-cart" class="w-5 h-5"></i>
-          <span id="cart-badge" class="absolute -top-1 -right-1 bg-[#16A34A] text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm hidden">0</span>
-        </button>
       </div>
     </header>
 
@@ -78,286 +92,307 @@
     <main id="main-container" class="flex-1 overflow-y-auto relative bg-white">
 
       <!-- ==================== TAB 1: HOME SCREEN ==================== -->
-      <section id="view-home" class="min-h-full flex flex-col justify-between hero-bg p-5 pb-6">
-        <div class="mt-2">
-          <div class="bg-white rounded-3xl p-4 shadow-card border border-green-100 inline-flex items-center justify-center">
-            <img id="home-brand-logo" src="15985_2.jpg" alt="MY Dr. Logo" class="h-16 w-auto object-contain" onerror="this.style.display='none'; document.getElementById('mydr-svg-logo').classList.remove('hidden');" />
-            <svg id="mydr-svg-logo" class="hidden h-14 w-auto" viewBox="0 0 320 90" xmlns="http://www.w3.org/2000/svg">
-              <text x="10" y="68" font-family="Georgia, serif" font-weight="bold" font-size="64" fill="#236133" letter-spacing="1">MY Dr</text>
-              <circle cx="242" cy="63" r="6.5" fill="#236133"/>
-              <circle cx="250" cy="20" r="4.5" fill="#C81E2B"/>
-              <path d="M232 18 Q247 28 251 46 Q253 28 266 18 Q253 24 250 28 Q246 24 232 18 Z" fill="#C81E2B"/>
-              <path d="M251 49 Q264 38 273 45 Q265 56 251 49 Z" fill="#82BC41"/>
-              <path d="M251 49 Q244 43 239 46 Q244 51 251 49 Z" fill="#82BC41"/>
-              <text x="272" y="20" font-family="Arial, sans-serif" font-size="10" fill="#555">®</text>
-          <div class="mt-4 flex items-center gap-2.5 flex-wrap">
-            <button onclick="switchTab('menu')" class="green-gradient text-white font-display font-bold text-sm px-6 py-3.5 rounded-2xl shadow-green flex items-center gap-2 hover:opacity-95 transition transform active:scale-95">
-              Browse Menu <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </button>
-            <button onclick="openAdminLockModal()" class="bg-white hover:bg-neutral-50 text-neutral-700 border border-gray-200 font-display font-bold text-xs sm:text-sm px-4 py-3.5 rounded-2xl shadow-card flex items-center gap-1.5 transition transform active:scale-95">
-              <i data-lucide="shield-check" class="w-4 h-4 text-[#16A34A]"></i> Admin Panel
-            </button>
-          </div>
-        </div>
+      <section id="view-home" class="min-h-full hero-bg px-4 sm:px-6 lg:px-10 py-6 flex flex-col justify-between">
+        <div class="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-between gap-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
+            <!-- Left Brand & Browse CTA -->
+            <div class="lg:col-span-6 space-y-5">
+              <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-card border border-green-100 inline-flex items-center justify-center">
+                <img id="home-brand-logo" src="15985_2.jpg" alt="MY Dr. Logo" class="h-16 sm:h-20 w-auto object-contain" onerror="this.style.display='none'; document.getElementById('mydr-svg-logo').classList.remove('hidden');" />
+                <svg id="mydr-svg-logo" class="hidden h-14 sm:h-16 w-auto" viewBox="0 0 320 90" xmlns="http://www.w3.org/2000/svg">
+                  <text x="10" y="68" font-family="Georgia, serif" font-weight="bold" font-size="64" fill="#236133" letter-spacing="1">MY Dr</text>
+                  <circle cx="242" cy="63" r="6.5" fill="#236133"/>
+                  <circle cx="250" cy="20" r="4.5" fill="#C81E2B"/>
+                  <path d="M232 18 Q247 28 251 46 Q253 28 266 18 Q253 24 250 28 Q246 24 232 18 Z" fill="#C81E2B"/>
+                  <path d="M251 49 Q264 38 273 45 Q265 56 251 49 Z" fill="#82BC41"/>
+                  <path d="M251 49 Q244 43 239 46 Q244 51 251 49 Z" fill="#82BC41"/>
+                  <text x="272" y="20" font-family="Arial, sans-serif" font-size="10" fill="#555">®</text>
+                </svg>
+              </div>
+              <div class="space-y-2">
+                <h2 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl text-neutral-900 leading-tight">
+                  Smart 24/7 Wellness <span class="text-[#16A34A]">Vending Kiosk</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-neutral-500 max-w-md">
+                  Select your item, scan UPI QR, and collect immediately from the tray below.
+                </p>
+              </div>
+              <div class="flex items-center gap-3 flex-wrap pt-1">
+                <button onclick="switchTab('menu')" class="green-gradient text-white font-display font-bold text-sm sm:text-base px-7 py-4 rounded-2xl shadow-green flex items-center gap-2.5 hover:opacity-95 transition transform active:scale-95">
+                  Browse Menu <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+              </div>
+            </div>
 
-        <!-- Promotional Banner with Miniature Kiosk Graphic -->
-        <div class="my-6 relative bg-gradient-to-br from-green-100/70 to-emerald-50 rounded-3xl p-5 border border-green-200/60 flex items-center justify-between shadow-card overflow-hidden">
-          <div class="space-y-1.5 max-w-[190px] sm:max-w-[260px] z-10">
-            <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#16A34A]/10 text-[#16A34A] font-bold text-[10px]">MY Dr.</span>
-            <h3 class="font-display font-extrabold text-base sm:text-lg text-neutral-900 leading-snug">My Doctor Pain Items</h3>
-            <p class="text-[11px] sm:text-xs text-neutral-500">Fast-acting wellness &amp; relief essentials 24/7.</p>
+            <!-- Right Promotional Banner with Miniature Kiosk Graphic -->
+            <div class="lg:col-span-6">
+              <div class="relative bg-gradient-to-br from-green-100/80 to-emerald-50 rounded-3xl p-5 sm:p-7 border border-green-200/70 flex items-center justify-between gap-4 shadow-card overflow-hidden">
+                <div class="space-y-2 max-w-[210px] sm:max-w-[300px] z-10">
+                  <span class="inline-block px-3 py-1 rounded-full bg-[#16A34A]/10 text-[#16A34A] font-bold text-xs">MY Dr.</span>
+                  <h3 class="font-display font-extrabold text-lg sm:text-2xl text-neutral-900 leading-snug">My Doctor Pain Items</h3>
+                  <p class="text-xs sm:text-sm text-neutral-500">Fast-acting wellness &amp; relief essentials 24/7.</p>
+                </div>
+                <div class="w-28 h-36 sm:w-32 sm:h-40 bg-neutral-900 rounded-2xl p-2.5 relative shadow-xl flex flex-col justify-between border-2 border-neutral-800 shrink-0">
+                  <div class="flex justify-between items-center px-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-[9px] text-emerald-400 font-mono font-bold">MY Dr.</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5 bg-neutral-800 p-2 rounded-xl">
+                    <div class="bg-emerald-400/90 h-6 rounded flex items-center justify-center text-[8px] font-bold text-neutral-900 shadow-sm">BALM</div>
+                    <div class="bg-green-600 h-6 rounded flex items-center justify-center text-[8px] font-bold text-white shadow-sm">RELIEF</div>
+                    <div class="bg-teal-400/90 h-6 rounded flex items-center justify-center text-[8px] font-bold text-neutral-900 shadow-sm">ORTHO</div>
+                    <div class="bg-lime-500 h-6 rounded flex items-center justify-center text-[8px] font-bold text-neutral-900 shadow-sm">PATCH</div>
+                  </div>
+                  <div class="h-4 bg-neutral-950 rounded flex items-center justify-center border border-neutral-800">
+                    <div class="w-9 h-1 bg-green-500 rounded-full"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="w-24 h-32 bg-neutral-900 rounded-2xl p-2 relative shadow-xl flex flex-col justify-between border-2 border-neutral-800 shrink-0">
-            <div class="flex justify-between items-center px-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span class="text-[8px] text-emerald-400 font-mono font-bold">MY Dr.</span>
-            </div>
-            <div class="grid grid-cols-2 gap-1 bg-neutral-800 p-1.5 rounded-lg">
-              <div class="bg-emerald-400/90 h-5 rounded flex items-center justify-center text-[8px] font-bold text-neutral-900 shadow-sm">BALM</div>
-              <div class="bg-green-600 h-5 rounded flex items-center justify-center text-[8px] font-bold text-white shadow-sm">RELIEF</div>
-              <div class="bg-teal-400/90 h-5 rounded flex items-center justify-center text-[8px] font-bold text-neutral-900 shadow-sm">ORTHO</div>
-              <div class="bg-lime-500 h-5 rounded flex items-center justify-center text-[8px] font-bold text-neutral-900 shadow-sm">PATCH</div>
-            </div>
-            <div class="h-4 bg-neutral-950 rounded flex items-center justify-center border border-neutral-800">
-              <div class="w-8 h-1 bg-green-500 rounded-full"></div>
-            </div>
-          </div>
-        </div>
 
-        <!-- Value Badges -->
-        <div class="grid grid-cols-2 gap-3 pb-2">
-          <div class="bg-white p-3 rounded-2xl shadow-card border border-gray-100 flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-green-50 text-[#16A34A] flex items-center justify-center shrink-0">
-              <i data-lucide="zap" class="w-4 h-4"></i>
+          <!-- Value Badges -->
+          <div class="grid grid-cols-2 gap-3 sm:gap-5 pb-1">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-card border border-gray-100 flex items-center gap-3.5">
+              <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-green-50 text-[#16A34A] flex items-center justify-center shrink-0">
+                <i data-lucide="zap" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <span class="font-display font-bold text-xs sm:text-sm text-neutral-800 block">Instant Dispense</span>
+                <span class="text-[10px] sm:text-xs text-neutral-400">24/7 Self Service</span>
+              </div>
             </div>
-            <div>
-              <span class="font-display font-bold text-xs text-neutral-800 block">Instant Dispense</span>
-              <span class="text-[10px] text-neutral-400">Auto-drop in 3s</span>
-            </div>
-          </div>
-          <div class="bg-white p-3 rounded-2xl shadow-card border border-gray-100 flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-green-50 text-[#16A34A] flex items-center justify-center shrink-0">
-              <i data-lucide="qr-code" class="w-4 h-4"></i>
-            </div>
-            <div>
-              <span class="font-display font-bold text-xs text-neutral-800 block">Razorpay Dynamic QR</span>
-              <span class="text-[10px] text-neutral-400">Webhook Auto-verified</span>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-card border border-gray-100 flex items-center gap-3.5">
+              <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-green-50 text-[#16A34A] flex items-center justify-center shrink-0">
+                <i data-lucide="hand" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <span class="font-display font-bold text-xs sm:text-sm text-neutral-800 block">Fast to Take</span>
+                <span class="text-[10px] sm:text-xs text-neutral-400">Quick &amp; Easy Pickup</span>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <!-- ==================== TAB 2: MENU SCREEN ==================== -->
-      <section id="view-menu" class="min-h-full p-5 lg:p-6 pb-24 space-y-4 hidden">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 id="label-menu-title" class="font-display font-extrabold text-xl text-neutral-900">Our <span class="text-[#16A34A]">Menu</span></h2>
-            <p id="label-menu-subtitle" class="text-xs text-neutral-500">Choose your item</p>
+      <section id="view-menu" class="min-h-full px-4 sm:px-6 lg:px-10 py-5 pb-28 hidden">
+        <div class="w-full max-w-6xl mx-auto space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 id="label-menu-title" class="font-display font-extrabold text-xl sm:text-2xl text-neutral-900">Our <span class="text-[#16A34A]">Menu</span></h2>
+              <p id="label-menu-subtitle" class="text-xs sm:text-sm text-neutral-500">Choose your item</p>
+            </div>
+            <button onclick="switchTab('home')" class="px-3.5 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="home" class="w-4 h-4"></i> Home
+            </button>
           </div>
-          <button onclick="switchTab('home')" class="px-3 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-bold flex items-center gap-1 transition">
-            <i data-lucide="home" class="w-3.5 h-3.5"></i> Home
-          </button>
+
+          <div class="relative max-w-xl">
+            <i data-lucide="search" class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="search-input" type="text" oninput="filterMenu()" placeholder="Search item or slot (e.g. P1, Balm)..." class="w-full bg-neutral-50 border border-gray-200 rounded-2xl pl-10 pr-4 py-3 text-xs sm:text-sm text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
+          </div>
+
+          <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar hidden"></div>
+
+          <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"></div>
         </div>
-
-        <div class="relative">
-          <i data-lucide="search" class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-          <input id="search-input" type="text" oninput="filterMenu()" placeholder="Search item or slot (e.g. P1, Balm)..." class="w-full bg-neutral-50 border border-gray-200 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-        </div>
-
-        <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar hidden"></div>
-
-        <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5"></div>
       </section>
 
       <!-- ==================== TAB 3: CART SCREEN ==================== -->
-      <section id="view-cart" class="min-h-full p-5 pb-10 space-y-4 hidden">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="font-display font-extrabold text-xl text-neutral-900">Your <span class="text-[#16A34A]">Cart</span></h2>
-            <p class="text-xs text-neutral-500">Review items before payment</p>
+      <section id="view-cart" class="min-h-full px-4 sm:px-6 lg:px-10 py-5 pb-12 hidden">
+        <div class="w-full max-w-3xl mx-auto space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-display font-extrabold text-xl sm:text-2xl text-neutral-900">Your <span class="text-[#16A34A]">Cart</span></h2>
+              <p class="text-xs sm:text-sm text-neutral-500">Review items before payment</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="clear-cart-btn" onclick="clearCart()" class="px-3.5 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition hidden">Clear</button>
+              <button onclick="switchTab('menu')" class="px-3.5 py-2 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold hover:bg-neutral-200 transition">Menu</button>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button id="clear-cart-btn" onclick="clearCart()" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition hidden">Clear</button>
-            <button onclick="switchTab('menu')" class="px-3 py-1.5 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold hover:bg-neutral-200 transition">Menu</button>
-          </div>
-        </div>
 
-        <div id="cart-items-container" class="space-y-2.5"></div>
+          <div id="cart-items-container" class="space-y-3"></div>
 
-        <div id="cart-summary-card" class="bg-neutral-50 rounded-2xl p-4 border border-gray-200 space-y-2 text-xs hidden">
-          <div class="flex justify-between text-neutral-600">
-            <span>Subtotal</span>
-            <span id="cart-subtotal" class="font-bold text-neutral-900">₹0</span>
+          <div id="cart-summary-card" class="bg-neutral-50 rounded-2xl p-4 sm:p-5 border border-gray-200 space-y-2.5 text-xs sm:text-sm hidden">
+            <div class="flex justify-between text-neutral-600">
+              <span>Subtotal</span>
+              <span id="cart-subtotal" class="font-bold text-neutral-900">₹0</span>
+            </div>
+            <div class="flex justify-between text-neutral-600">
+              <span>Tax (<span id="tax-percent-display">5</span>%)</span>
+              <span id="cart-tax" class="font-bold text-neutral-900">₹0</span>
+            </div>
+            <div class="border-t border-gray-200 pt-2.5 flex justify-between text-base sm:text-lg font-display font-extrabold text-neutral-900">
+              <span>Total Payable</span>
+              <span id="cart-total" class="text-[#16A34A]">₹0</span>
+            </div>
           </div>
-          <div class="flex justify-between text-neutral-600">
-            <span>Tax (<span id="tax-percent-display">5</span>%)</span>
-            <span id="cart-tax" class="font-bold text-neutral-900">₹0</span>
-          </div>
-          <div class="border-t border-gray-200 pt-2 flex justify-between text-sm font-display font-extrabold text-neutral-900">
-            <span>Total Payable</span>
-            <span id="cart-total" class="text-[#16A34A]">₹0</span>
-          </div>
-        </div>
 
-        <div id="checkout-btn-wrapper" class="hidden pt-1">
-          <button onclick="proceedToPayment()" class="w-full green-gradient text-white font-display font-bold text-sm py-3.5 rounded-2xl shadow-green flex items-center justify-center gap-2 hover:opacity-95 transition active:scale-95">
-            Proceed to Razorpay QR Payment <i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </button>
+          <div id="checkout-btn-wrapper" class="hidden pt-1">
+            <button onclick="proceedToPayment()" class="w-full green-gradient text-white font-display font-bold text-sm sm:text-base py-4 rounded-2xl shadow-green flex items-center justify-center gap-2 hover:opacity-95 transition active:scale-95">
+              Proceed to Razorpay QR Payment <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+          </div>
         </div>
       </section>
 
       <!-- ==================== TAB 4: PAYMENT SCREEN (RAZORPAY DYNAMIC QR) ==================== -->
-      <section id="view-payment" class="min-h-full p-5 pb-10 flex flex-col items-center justify-between text-center hidden">
-        <div class="w-full flex items-center justify-between">
-          <button onclick="cancelPaymentAndBack()" class="px-3 py-1.5 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1 hover:bg-neutral-200 transition">
-            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back
-          </button>
-          <span id="payment-status-badge" class="text-xs font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full">Awaiting Payment</span>
-        </div>
-
-        <div class="bg-white rounded-3xl p-5 shadow-card border border-gray-100 w-full max-w-[330px] space-y-3 my-4">
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Razorpay Secure Dynamic QR
-          </div>
-          <p id="qr-amount-text" class="font-display font-extrabold text-2xl text-neutral-900">Amount: ₹0</p>
-          <p id="upi-id-display" class="text-[11px] font-mono text-neutral-500 break-words">Generating Razorpay Dynamic QR...</p>
-          <div class="w-56 h-56 mx-auto bg-white rounded-2xl border-2 border-neutral-200 flex items-center justify-center relative overflow-hidden">
-            <div id="qr-loader" class="text-xs text-neutral-500 font-semibold animate-pulse">Generating QR...</div>
-            <img id="upi-qr-image" src="" alt="QR Code" class="w-full h-full object-cover object-center scale-[2.35] hidden" />
-          </div>
-          <p class="text-[11px] text-neutral-500">Scan with GPay, PhonePe, Paytm, or BHIM. Amount is fixed automatically.</p>
-          <div class="flex flex-col gap-2 pt-1">
-            <button id="simulate-payment-btn" onclick="simulateWebhookPayment()" class="hidden w-full py-2.5 px-4 rounded-xl green-gradient text-white font-display font-bold text-xs shadow-green hover:opacity-95 transition active:scale-95 flex items-center justify-center gap-1.5">
-              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Simulate Webhook Payment Confirmed
+      <section id="view-payment" class="min-h-full px-4 sm:px-6 lg:px-10 py-5 pb-10 flex flex-col items-center justify-between text-center hidden">
+        <div class="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center justify-between">
+          <div class="w-full flex items-center justify-between">
+            <button onclick="cancelPaymentAndBack()" class="px-3.5 py-2 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1.5 hover:bg-neutral-200 transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
             </button>
-            <button id="retry-qr-btn" onclick="renderPaymentQR()" class="hidden w-full px-4 py-2 rounded-xl bg-neutral-900 text-white text-xs font-bold hover:bg-neutral-800 transition">
-              Retry Live Razorpay API
-            </button>
+            <span id="payment-status-badge" class="text-xs font-bold text-[#16A34A] bg-green-50 px-3.5 py-1.5 rounded-full">Awaiting Payment</span>
           </div>
-        </div>
 
-        <div class="w-full space-y-2 pb-2">
-          <div class="flex items-center justify-center gap-2 text-xs text-neutral-600 font-medium py-2.5 px-3 bg-green-50/70 rounded-2xl border border-green-100">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-ping shrink-0"></span>
-            <span id="payment-listener-text">Listening for Razorpay Webhook confirmation...</span>
+          <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-card border border-gray-100 w-full max-w-[360px] space-y-3.5 my-4">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">
+              <i data-lucide="shield-check" class="w-4 h-4"></i> Razorpay Secure Dynamic QR
+            </div>
+            <p id="qr-amount-text" class="font-display font-extrabold text-2xl sm:text-3xl text-neutral-900">Amount: ₹0</p>
+            <p id="upi-id-display" class="text-[11px] font-mono text-neutral-500 break-words">Generating Razorpay Dynamic QR...</p>
+            <div class="w-56 h-56 sm:w-64 sm:h-64 mx-auto bg-white rounded-2xl border-2 border-neutral-200 flex items-center justify-center relative overflow-hidden">
+              <div id="qr-loader" class="text-xs text-neutral-500 font-semibold animate-pulse">Generating QR...</div>
+              <img id="upi-qr-image" src="" alt="QR Code" class="w-full h-full object-cover object-center scale-[2.35] hidden" />
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-neutral-600">Pay with any UPI App</p>
+            <div class="flex flex-col gap-2 pt-1">
+              <button id="simulate-payment-btn" onclick="simulateWebhookPayment()" class="hidden w-full py-3 px-4 rounded-xl green-gradient text-white font-display font-bold text-xs shadow-green hover:opacity-95 transition active:scale-95 flex items-center justify-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Simulate Webhook Payment Confirmed
+              </button>
+              <button id="retry-qr-btn" onclick="renderPaymentQR()" class="hidden w-full px-4 py-2.5 rounded-xl bg-neutral-900 text-white text-xs font-bold hover:bg-neutral-800 transition">
+                Retry Live Razorpay API
+              </button>
+            </div>
+          </div>
+
+          <div class="w-full max-w-md space-y-2 pb-2">
+            <div class="flex items-center justify-center gap-2 text-xs text-neutral-600 font-medium py-3 px-4 bg-green-50/70 rounded-2xl border border-green-100">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-ping shrink-0"></span>
+              <span id="payment-listener-text">Listening for Razorpay Webhook confirmation...</span>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- ==================== TAB 5: DISPENSE SCREEN ==================== -->
-      <section id="view-dispense" class="min-h-full p-5 pb-10 flex flex-col items-center justify-center text-center space-y-6 hidden">
-        <div class="w-20 h-20 rounded-3xl green-gradient text-white flex items-center justify-center shadow-green animate-bounce">
-          <i data-lucide="package-check" class="w-10 h-10"></i>
+      <section id="view-dispense" class="min-h-full px-4 sm:px-6 lg:px-10 py-6 flex flex-col items-center justify-center text-center space-y-6 hidden">
+        <div class="w-24 h-24 rounded-3xl green-gradient text-white flex items-center justify-center shadow-green animate-bounce">
+          <i data-lucide="package-check" class="w-12 h-12"></i>
         </div>
         <div class="space-y-1.5">
-          <h2 id="dispense-status-label" class="font-display font-extrabold text-xl text-neutral-900">Preparing Dispense...</h2>
-          <p id="dispense-sub-label" class="text-xs text-neutral-500">Please collect your items from the tray below</p>
+          <h2 id="dispense-status-label" class="font-display font-extrabold text-2xl text-neutral-900">Preparing Dispense...</h2>
+          <p id="dispense-sub-label" class="text-xs sm:text-sm text-neutral-500">Please collect your items from the tray below</p>
         </div>
-        <div class="w-full max-w-[300px] bg-neutral-100 h-3 rounded-full overflow-hidden border border-gray-200">
+        <div class="w-full max-w-[340px] bg-neutral-100 h-3.5 rounded-full overflow-hidden border border-gray-200">
           <div id="dispense-progress-bar" class="h-full green-gradient transition-all duration-300" style="width: 0%"></div>
         </div>
-        <button id="dispense-done-btn" onclick="finishOrderSession()" class="px-6 py-3 rounded-2xl bg-neutral-900 text-white text-xs font-bold hidden hover:bg-neutral-800 transition">
+        <button id="dispense-done-btn" onclick="finishOrderSession()" class="px-7 py-3.5 rounded-2xl bg-neutral-900 text-white text-xs sm:text-sm font-bold hidden hover:bg-neutral-800 transition">
           Done &amp; Return Home
         </button>
       </section>
 
       <!-- ==================== TAB 6: ADMIN PANEL SCREEN (PIN: 1234) ==================== -->
-      <section id="view-admin" class="min-h-full p-5 lg:p-6 pb-12 space-y-5 hidden bg-neutral-50/60">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h2 class="font-display font-extrabold text-xl text-neutral-900">Admin <span class="text-[#16A34A]">Panel</span></h2>
-            <p class="text-xs text-neutral-500">Manage products, stock, pricing, descriptions &amp; dispense timing</p>
-          </div>
-          <button onclick="switchTab('home')" class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 hover:bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
-            <i data-lucide="log-out" class="w-3.5 h-3.5 text-red-500"></i> Exit Admin
-          </button>
-        </div>
-
-        <!-- Motor Dispense & Gap Timing Settings -->
-        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-card border border-gray-100 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
-              <i data-lucide="timer" class="w-4 h-4 text-[#16A34A]"></i> Dispense &amp; Gap Timing
-            </span>
-            <span class="text-[10px] font-mono bg-green-50 text-[#16A34A] px-2 py-0.5 rounded-full font-bold">ESP32 Auto-Sync</span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Per Product Motor Time (sec)</label>
-              <input id="admin-motor-seconds" type="number" min="0.1" max="30" step="0.05" placeholder="0.75" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-              <span class="text-[10px] text-neutral-400">How long motor runs for 1 product</span>
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Gap Between Products (sec)</label>
-              <input id="admin-gap-seconds" type="number" min="0" max="60" step="0.1" placeholder="2.0" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-              <span class="text-[10px] text-neutral-400">Wait gap before dispensing next product</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Tax Percentage (%)</label>
-              <input id="admin-tax-percent" type="number" min="0" max="100" step="0.5" placeholder="5" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Home Logo Photo URL</label>
-              <input id="admin-logo-url" type="text" placeholder="15985_2.jpg or https://..." class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Firebase Realtime DB URL (Optional)</label>
-            <input id="admin-firebase-url" type="text" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-          </div>
-
-          <!-- ESP32 USB Serial Connection (Moved inside Admin Panel) -->
-          <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div>
-                <span class="text-[11px] font-bold text-neutral-800 block">ESP32 USB Serial Port</span>
-                <span class="text-[10px] font-mono text-neutral-600">Serial Status: <span id="admin-esp32-serial-status" class="text-amber-600 font-bold">Not Connected</span> • 115200 bps</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <button id="admin-esp32-connect-btn" onclick="connectSerialPort()" class="px-3.5 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green hover:opacity-95 transition">
-                  Connect USB Serial
-                </button>
-                <button id="admin-esp32-disconnect-btn" onclick="disconnectSerialPort()" class="px-3 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold hidden hover:bg-red-100 transition">
-                  Disconnect
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <button onclick="saveAdminTimingAndSettings()" class="w-full green-gradient text-white font-display font-bold text-xs sm:text-sm py-3 rounded-2xl shadow-green hover:opacity-95 transition">
-            Save Timing &amp; Kiosk Settings
-          </button>
-        </div>
-
-        <!-- Products, Stock, Prices & Descriptions -->
-        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-card border border-gray-100 space-y-3.5">
+      <section id="view-admin" class="min-h-full px-4 sm:px-6 lg:px-10 py-6 pb-12 hidden bg-neutral-50/60">
+        <div class="w-full max-w-6xl mx-auto space-y-5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
-              <i data-lucide="package" class="w-4 h-4 text-[#16A34A]"></i> Products, Stock, Prices &amp; Photos
-            </span>
-            <button onclick="openAddProductModal()" class="px-3 py-1.5 rounded-xl green-gradient text-white text-xs font-bold shadow-green hover:opacity-95 transition">
-              + Add Product
+            <div>
+              <h2 class="font-display font-extrabold text-xl sm:text-2xl text-neutral-900">Admin <span class="text-[#16A34A]">Panel</span></h2>
+              <p class="text-xs sm:text-sm text-neutral-500">Manage products, stock, pricing, descriptions &amp; dispense timing</p>
+            </div>
+            <button onclick="switchTab('home')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 hover:bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+              <i data-lucide="log-out" class="w-4 h-4 text-red-500"></i> Exit Admin
             </button>
           </div>
-          <div id="admin-products-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+          <!-- Motor Dispense & Gap Timing Settings -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
+                <i data-lucide="timer" class="w-4 h-4 text-[#16A34A]"></i> Dispense &amp; Gap Timing
+              </span>
+              <span class="text-[10px] font-mono bg-green-50 text-[#16A34A] px-2.5 py-1 rounded-full font-bold">ESP32 Auto-Sync</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Per Product Motor Time (sec)</label>
+                <input id="admin-motor-seconds" type="number" min="0.1" max="30" step="0.05" placeholder="0.75" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
+                <span class="text-[10px] text-neutral-400">How long motor runs for 1 product</span>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Gap Between Products (sec)</label>
+                <input id="admin-gap-seconds" type="number" min="0" max="60" step="0.1" placeholder="2.0" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
+                <span class="text-[10px] text-neutral-400">Wait gap before dispensing next</span>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Tax Percentage (%)</label>
+                <input id="admin-tax-percent" type="number" min="0" max="100" step="0.5" placeholder="5" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Home Logo Photo URL</label>
+                <input id="admin-logo-url" type="text" placeholder="15985_2.jpg or https://..." class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Firebase Realtime DB URL</label>
+              <input id="admin-firebase-url" type="text" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
+            </div>
+
+            <!-- ESP32 USB Serial Connection -->
+            <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <span class="text-xs font-bold text-neutral-800 block">ESP32 USB Serial Port</span>
+                  <span class="text-[11px] font-mono text-neutral-600">Serial Status: <span id="admin-esp32-serial-status" class="text-amber-600 font-bold">Not Connected</span> • 115200 bps</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="admin-esp32-connect-btn" onclick="connectSerialPort()" class="px-4 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green hover:opacity-95 transition">
+                    Connect USB Serial
+                  </button>
+                  <button id="admin-esp32-disconnect-btn" onclick="disconnectSerialPort()" class="px-3.5 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold hidden hover:bg-red-100 transition">
+                    Disconnect
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="saveAdminTimingAndSettings()" class="w-full green-gradient text-white font-display font-bold text-xs sm:text-sm py-3.5 rounded-2xl shadow-green hover:opacity-95 transition">
+              Save Timing &amp; Kiosk Settings
+            </button>
+          </div>
+
+          <!-- Products, Stock, Prices & Descriptions -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
+                <i data-lucide="package" class="w-4 h-4 text-[#16A34A]"></i> Products, Stock, Prices &amp; Photos
+              </span>
+              <button onclick="openAddProductModal()" class="px-3.5 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green hover:opacity-95 transition">
+                + Add Product
+              </button>
+            </div>
+            <div id="admin-products-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+          </div>
         </div>
       </section>
     </main>
 
     <!-- Floating Bottom Cart Bar -->
-    <div id="floating-cart-bar" class="px-5 py-3 bg-white/95 backdrop-blur-md border-t border-gray-100 shrink-0 z-30 hidden">
-      <button onclick="switchTab('cart')" class="w-full green-gradient text-white font-display font-bold text-sm py-3.5 px-5 rounded-2xl shadow-green flex items-center justify-between hover:opacity-95 transition transform active:scale-95">
-        <div class="flex items-center gap-2">
-          <span id="floating-cart-count" class="bg-white/20 px-2 py-0.5 rounded-lg text-xs">0</span>
-          <span>View Cart &amp; Checkout</span>
-        </div>
-        <span id="floating-cart-total" class="font-extrabold">₹0</span>
-      </button>
+    <div id="floating-cart-bar" class="px-4 sm:px-6 lg:px-10 py-3 bg-white/95 backdrop-blur-md border-t border-gray-100 shrink-0 z-30 hidden">
+      <div class="w-full max-w-6xl mx-auto">
+        <button onclick="switchTab('cart')" class="w-full green-gradient text-white font-display font-bold text-sm sm:text-base py-3.5 px-5 rounded-2xl shadow-green flex items-center justify-between hover:opacity-95 transition transform active:scale-95">
+          <div class="flex items-center gap-2">
+            <span id="floating-cart-count" class="bg-white/20 px-2.5 py-0.5 rounded-lg text-xs">0</span>
+            <span>View Cart &amp; Checkout</span>
+          </div>
+          <span id="floating-cart-total" class="font-extrabold">₹0</span>
+        </button>
+      </div>
     </div>
 
     <!-- Toast Notification -->
@@ -445,11 +480,168 @@
 
   <script>
     // =========================================================================
-    // MOTOR TIMING CONFIGURATION (Dynamic via Admin Panel)
+    // PWA SETUP (DYNAMIC WEB MANIFEST + SERVICE WORKER + INSTALL PROMPT)
     // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function setupPwaManifestAndWorker() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16A34A"/><path d="M286 72L134 282h116l-24 158 152-210H262l24-158z" fill="#FFFFFF"/></svg>`;
+        const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+
+        const manifest = {
+          name: "VenduPro Smart Vending Kiosk",
+          short_name: "VenduPro",
+          description: "24/7 Smart IoT Vending Kiosk with UPI QR & Auto Dispense",
+          start_url: window.location.href,
+          display: "standalone",
+          orientation: "any",
+          background_color: "#FFFFFF",
+          theme_color: "#16A34A",
+          icons: [
+            { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+            { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const manifestLink = document.createElement("link");
+        manifestLink.rel = "manifest";
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+
+        if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+          const swCode = `
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (err) {
+        console.warn("PWA setup skipped:", err);
+      }
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById("pwa-install-btn");
+      if (btn) btn.classList.remove("hidden");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById("pwa-install-btn");
+      if (btn) btn.classList.add("hidden");
+      showToast("VenduPro App installed!");
+    });
+
+    async function triggerPwaInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === "accepted") {
+          deferredInstallPrompt = null;
+          document.getElementById("pwa-install-btn")?.classList.add("hidden");
+        }
+      } else {
+        showToast("Browser menu -> Install App / Add to Home Screen");
+      }
+    }
+
+    // =========================================================================
+    // KIOSK STATE, CONSTANTS & STORAGE
+    // =========================================================================
+    const ADMIN_PASSWORD_PIN = "1234";
+    const DEFAULT_FIREBASE_DB_URL = "";
     const DEFAULT_MOTOR_TRIGGER_SECONDS = 0.75;
     const DEFAULT_INTER_ITEM_GAP_SECONDS = 2.0;
-    const ADMIN_PASSWORD_PIN = "1234";
+    const RAZORPAY_API_BASE = "/.netlify/functions";
+
+    const STORAGE_KEYS = {
+      PRODUCTS: "vendupro_products_v2",
+      SETTINGS: "vendupro_settings_v2"
+    };
+
+    const DEFAULT_PRODUCTS = [
+      {
+        id: "p1",
+        slot: "P1",
+        name: "MY Dr. Pain Balm",
+        price: 32,
+        stock: 10,
+        description: "Fast-acting herbal balm for headache & body pain.",
+        category: "MY Dr.",
+        image: "15989.jpg"
+      },
+      {
+        id: "p2",
+        slot: "P2",
+        name: "MY Dr. Pain Relief Spray",
+        price: 75,
+        stock: 8,
+        description: "Instant cooling spray for muscle & joint sprains.",
+        category: "MY Dr.",
+        image: "15996.jpg"
+      },
+      {
+        id: "p3",
+        slot: "P3",
+        name: "MY Dr. Ortho Roll-On",
+        price: 60,
+        stock: 10,
+        description: "Easy roll-on formula for neck, shoulder & back relief.",
+        category: "MY Dr.",
+        image: "15989.jpg"
+      },
+      {
+        id: "p4",
+        slot: "P4",
+        name: "MY Dr. Relief Patch",
+        price: 45,
+        stock: 12,
+        description: "Long-lasting soothing patch for targeted pain relief.",
+        category: "MY Dr.",
+        image: "15996.jpg"
+      }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      taxPercent: 5,
+      motorTriggerSeconds: DEFAULT_MOTOR_TRIGGER_SECONDS,
+      interItemGapSeconds: DEFAULT_INTER_ITEM_GAP_SECONDS,
+      logoUrl: "15985_2.jpg",
+      firebaseDbUrl: DEFAULT_FIREBASE_DB_URL
+    };
+
+    let products = [];
+    let settings = { ...DEFAULT_SETTINGS };
+    let cart = [];
+    let currentTab = "home";
+    let activeCategory = "All";
+    let activePaymentQrId = null;
+    let paymentPollTimer = null;
+    let dispenseTimers = [];
+    let firebaseEventSource = null;
+
+    // Web Serial ESP32 state
+    let serialPort = null;
+    let serialWriter = null;
+
+    function getKioskId() {
+      const params = new URLSearchParams(window.location.search);
+      return (params.get("kiosk") || "default").trim();
+    }
+
+    function getFirebaseBaseUrl() {
+      const raw = (settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL || "").trim();
+      return raw ? raw.replace(/\/+$/, "") : "";
+    }
 
     function getMotorTriggerSeconds() {
       const val = Number(settings.motorTriggerSeconds);
@@ -461,455 +653,86 @@
       return Number.isFinite(val) && val >= 0 ? val : DEFAULT_INTER_ITEM_GAP_SECONDS;
     }
 
-    function getMotorTriggerMs() {
-      return Math.round(getMotorTriggerSeconds() * 1000);
-    }
-
-    function getInterItemGapMs() {
-      return Math.round(getInterItemGapSeconds() * 1000);
-    }
-
-    // =========================================================================
-    // FIREBASE REALTIME DATABASE CONNECTION (Controlled by Master Website)
-    // =========================================================================
-    const DEFAULT_FIREBASE_DB_URL = "https://vending-76cac-default-rtdb.firebaseio.com/";
-    const URL_PARAMS = new URLSearchParams(window.location.search);
-    const KIOSK_NODE_ID = URL_PARAMS.get("kiosk") || "default";
-    const OVERRIDE_DB_URL = URL_PARAMS.get("db") || "";
-
-    const STORAGE_KEY_PRODUCTS = "vendupro_products_v1";
-    const STORAGE_KEY_CART = "vendupro_cart_v1";
-    const STORAGE_KEY_SETTINGS = "vendupro_settings_v1";
-
-    const DEFAULT_PRODUCTS = [
-      { id: "p1", slot: "P1", name: "MY Dr. Pain Balm", description: "Targeted cooling & warming balm for quick muscle and body ache relief.", price: 32, stock: 10, category: "MY Dr.", image: "15996.jpg" },
-      { id: "p2", slot: "P2", name: "MY Dr. Relief Roll-On", description: "Mess-free herbal roll-on for neck, shoulder, and temple discomfort.", price: 32, stock: 10, category: "MY Dr.", image: "15995.webp" },
-      { id: "p3", slot: "P3", name: "MY Dr. Ortho Oil", description: "Soothing ayurvedic ortho massage oil for stiff joints and back pain.", price: 32, stock: 10, category: "MY Dr.", image: "15993.webp" },
-      { id: "p4", slot: "P4", name: "MY Dr. Muscle Patch", description: "Breathable pain-relief patch providing steady comfort for hours.", price: 32, stock: 10, category: "MY Dr.", image: "15991.jpg" },
-      { id: "p5", slot: "P5", name: "MY Dr. Joint Care Gel", description: "Fast-absorbing non-greasy gel for knee, wrist, and joint soreness.", price: 32, stock: 10, category: "MY Dr.", image: "15990.jpg" },
-      { id: "p6", slot: "P6", name: "MY Dr. Hot Compress", description: "Instant warm compress pack to relax tension and promote comfort.", price: 32, stock: 10, category: "MY Dr.", image: "15989.jpg" }
-    ];
-
-    const DEFAULT_SETTINGS = {
-      logoUrl: "15985_2.jpg",
-      taxPercent: 5,
-      motorTriggerSeconds: DEFAULT_MOTOR_TRIGGER_SECONDS,
-      interItemGapSeconds: DEFAULT_INTER_ITEM_GAP_SECONDS,
-      firebaseDbUrl: OVERRIDE_DB_URL || DEFAULT_FIREBASE_DB_URL
-    };
-
-    let products = [];
-    let cart = [];
-    let settings = { ...DEFAULT_SETTINGS };
-    let currentTab = "home";
-    let dispenseTimer = null;
-    let dispenseStepTimers = [];
-    let dispenseRunId = 0;
-
-    // Razorpay Payment Polling State
-    let activeQrId = null;
-    let paymentPollInterval = null;
-    let firebaseEventSource = null;
-
-    // Web Serial API variables for ESP32 USB connection
-    let serialPort = null;
-    let serialWriter = null;
-
-    function showToast(message) {
-      try {
-        const toast = document.getElementById("toast");
-        if (!toast) return;
-        toast.textContent = message;
-        toast.classList.remove("opacity-0");
-        toast.classList.add("opacity-100");
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => {
-          toast.classList.remove("opacity-100");
-          toast.classList.add("opacity-0");
-        }, 2400);
-      } catch (e) {
-        console.error("Toast error:", e);
+    function normalizeImageUrl(url) {
+      const clean = (url || "").trim();
+      if (!clean) return "";
+      const driveMatch = clean.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+      if (driveMatch && driveMatch[1]) {
+        return `https://drive.google.com/uc?export=view&id=${driveMatch[1]}`;
       }
-    }
-
-    function normalizeImageUrl(rawUrl) {
-      if (!rawUrl || typeof rawUrl !== "string") return "";
-      const trimmed = rawUrl.trim();
-      if (!trimmed) return "";
-
-      const fileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-      if (fileMatch && fileMatch[1]) {
-        return `https://drive.google.com/uc?export=view&id=${fileMatch[1]}`;
-      }
-
-      const idMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (trimmed.includes("drive.google.com") && idMatch && idMatch[1]) {
-        return `https://drive.google.com/uc?export=view&id=${idMatch[1]}`;
-      }
-
-      return trimmed;
+      return clean;
     }
 
     function getFallbackProductVisual(slot, name) {
-      const label = encodeURIComponent(`${slot || ""} ${name || "MY Dr."}`.trim().slice(0, 18));
-      return `https://placehold.co/240x200/f0fdf4/16a34a?text=${label}`;
+      const label = encodeURIComponent(`${slot || "ITEM"}`);
+      return `https://placehold.co/240x240/F0FDF4/16A34A?text=${label}`;
     }
 
     function loadState() {
       try {
-        const savedProducts = localStorage.getItem(STORAGE_KEY_PRODUCTS);
-        products = savedProducts ? JSON.parse(savedProducts) : DEFAULT_PRODUCTS.map(p => ({ ...p }));
-      } catch (e) {
-        products = DEFAULT_PRODUCTS.map(p => ({ ...p }));
+        const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+        products = savedProducts ? JSON.parse(savedProducts) : [...DEFAULT_PRODUCTS];
+        if (!Array.isArray(products) || !products.length) products = [...DEFAULT_PRODUCTS];
+      } catch {
+        products = [...DEFAULT_PRODUCTS];
       }
 
       try {
-        const savedCart = localStorage.getItem(STORAGE_KEY_CART);
-        cart = savedCart ? JSON.parse(savedCart) : [];
-      } catch (e) {
-        cart = [];
-      }
-
-      try {
-        const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
         settings = savedSettings ? { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) } : { ...DEFAULT_SETTINGS };
-        if (OVERRIDE_DB_URL) {
-          settings.firebaseDbUrl = OVERRIDE_DB_URL;
-        }
-      } catch (e) {
+      } catch {
         settings = { ...DEFAULT_SETTINGS };
       }
     }
 
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
-        localStorage.setItem(STORAGE_KEY_CART, JSON.stringify(cart));
-        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+        localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
       } catch (e) {
-        console.error("Error saving state:", e);
-      }
-    }
-
-    function getFirebaseBaseUrl() {
-      const raw = (OVERRIDE_DB_URL || settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL || "").trim().replace(/\/+$/, "");
-      return raw.replace(/\/kioskConfig\.json$/i, "");
-    }
-
-    function getFirebaseConfigEndpoint() {
-      const cleanBase = getFirebaseBaseUrl();
-      if (!cleanBase) return "";
-      return `${cleanBase}/kiosks/${encodeURIComponent(KIOSK_NODE_ID)}/kioskConfig.json`;
-    }
-
-    function getFirebaseOrdersEndpoint() {
-      const cleanBase = getFirebaseBaseUrl();
-      if (!cleanBase) return "";
-      return `${cleanBase}/kiosks/${encodeURIComponent(KIOSK_NODE_ID)}/orders.json`;
-    }
-
-    function normalizeProductRecord(rawItem, fallbackKey) {
-      if (!rawItem || typeof rawItem !== "object") return null;
-      const parsedPrice = Number(rawItem.price ?? rawItem.amount ?? 0);
-      const hasStockField = rawItem.stock !== undefined && rawItem.stock !== null && rawItem.stock !== "";
-      const parsedStock = hasStockField ? Math.max(0, Number(rawItem.stock)) : 99;
-      return {
-        id: String(rawItem.id || fallbackKey || `p_${Date.now()}`),
-        slot: String(rawItem.slot || fallbackKey || "ITEM"),
-        name: String(rawItem.name || "Unnamed Item"),
-        description: String(rawItem.description || rawItem.desc || "24/7 vending wellness essential."),
-        price: Number.isFinite(parsedPrice) ? parsedPrice : 0,
-        stock: Number.isFinite(parsedStock) ? parsedStock : 99,
-        category: String(rawItem.category || "MY Dr."),
-        image: String(rawItem.image || rawItem.photoUrl || rawItem.photo || "")
-      };
-    }
-
-    function applyRemoteFirebasePayload(data) {
-      if (!data || typeof data !== "object") return;
-
-      if (Array.isArray(data.products)) {
-        const normalized = data.products
-          .map((item, idx) => normalizeProductRecord(item, `p${idx + 1}`))
-          .filter(Boolean);
-        if (normalized.length > 0) products = normalized;
-      } else if (data.products && typeof data.products === "object") {
-        const normalized = Object.entries(data.products)
-          .map(([key, item]) => normalizeProductRecord(item, key))
-          .filter(Boolean);
-        if (normalized.length > 0) products = normalized;
-      }
-
-      if (data.settings && typeof data.settings === "object") {
-        settings = {
-          ...settings,
-          ...data.settings,
-          logoUrl: data.settings.logoUrl ?? data.settings.logo ?? settings.logoUrl,
-          taxPercent: data.settings.taxPercent ?? settings.taxPercent,
-          motorTriggerSeconds: data.settings.motorTriggerSeconds ?? settings.motorTriggerSeconds,
-          interItemGapSeconds: data.settings.interItemGapSeconds ?? settings.interItemGapSeconds,
-          firebaseDbUrl: OVERRIDE_DB_URL || settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL
-        };
-      }
-
-      cart = cart
-        .map(cartItem => {
-          const liveProd = products.find(p => p.id === cartItem.id);
-          if (!liveProd || liveProd.stock <= 0) return null;
-          return {
-            ...cartItem,
-            slot: liveProd.slot,
-            name: liveProd.name,
-            description: liveProd.description,
-            price: Number(liveProd.price || 0),
-            image: liveProd.image,
-            qty: Math.min(cartItem.qty, liveProd.stock)
-          };
-        })
-        .filter(Boolean);
-
-      saveState();
-      applyBrandingAndSettings();
-      renderMenu();
-      if (currentTab === "cart") renderCart();
-      if (currentTab === "admin") renderAdminProducts();
-      updateCartUI();
-    }
-
-    function startFirebaseRealtimeListener() {
-      if (firebaseEventSource) {
-        firebaseEventSource.close();
-        firebaseEventSource = null;
-      }
-      const endpoint = getFirebaseConfigEndpoint();
-      if (!endpoint || typeof EventSource === "undefined") return;
-
-      try {
-        firebaseEventSource = new EventSource(endpoint);
-        firebaseEventSource.addEventListener("put", (event) => {
-          try {
-            const parsed = JSON.parse(event.data);
-            if (parsed && parsed.path === "/" && parsed.data) {
-              applyRemoteFirebasePayload(parsed.data);
-            } else if (parsed && parsed.path && parsed.path !== "/") {
-              pullFirebaseConfig(true);
-            }
-          } catch (e) {
-            console.warn("Firebase SSE parse warning:", e);
-          }
-        });
-        firebaseEventSource.addEventListener("patch", () => {
-          pullFirebaseConfig(true);
-        });
-      } catch (err) {
-        console.warn("Firebase SSE stream fallback to polling:", err);
-      }
-    }
-
-    async function syncStockDecrementToFirebase(dispensedItems) {
-      const cleanBase = getFirebaseBaseUrl();
-      if (!cleanBase || !Array.isArray(dispensedItems) || dispensedItems.length === 0) return;
-
-      dispensedItems.forEach(dItem => {
-        const prod = products.find(p => p.id === dItem.id || p.slot === dItem.slot);
-        if (prod && typeof prod.stock === "number") {
-          prod.stock = Math.max(0, prod.stock - Number(dItem.qty || 1));
-        }
-      });
-      saveState();
-      renderMenu();
-
-      try {
-        const productsEndpoint = `${cleanBase}/kiosks/${encodeURIComponent(KIOSK_NODE_ID)}/kioskConfig/products.json`;
-        await fetch(productsEndpoint, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(products)
-        });
-      } catch (err) {
-        console.warn("Firebase stock update warning:", err);
-      }
-    }
-
-    async function logOrderToFirebase(orderItems, totals) {
-      const ordersEndpoint = getFirebaseOrdersEndpoint();
-      if (!ordersEndpoint) return;
-      try {
-        await fetch(ordersEndpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            kioskId: KIOSK_NODE_ID,
-            qrId: activeQrId || "manual",
-            items: orderItems,
-            subtotal: totals.subtotal,
-            tax: totals.tax,
-            total: totals.total,
-            status: "paid_dispensed",
-            timestamp: Date.now()
-          })
-        });
-      } catch (err) {
-        console.warn("Firebase order telemetry warning:", err);
-      }
-    }
-
-    async function pullFirebaseConfig(silent = true) {
-      const endpoint = getFirebaseConfigEndpoint();
-      if (!endpoint) return;
-      try {
-        const res = await fetch(endpoint);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        if (!data) {
-          await pushFirebaseConfig();
-          return;
-        }
-
-        applyRemoteFirebasePayload(data);
-        if (!silent) showToast("Synced from Master Dashboard!");
-      } catch (err) {
-        console.warn("Firebase pull failed:", err);
-        if (!silent) showToast("Firebase sync failed");
-      }
-    }
-
-    async function pushFirebaseConfig() {
-      const endpoint = getFirebaseConfigEndpoint();
-      if (!endpoint) return false;
-      try {
-        const payload = {
-          kioskId: KIOSK_NODE_ID,
-          products,
-          settings: {
-            logoUrl: settings.logoUrl,
-            taxPercent: settings.taxPercent,
-            motorTriggerSeconds: getMotorTriggerSeconds(),
-            interItemGapSeconds: getInterItemGapSeconds()
-          },
-          updatedAt: Date.now()
-        };
-        const res = await fetch(endpoint, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return true;
-      } catch (err) {
-        console.warn("Firebase push failed:", err);
-        return false;
-      }
-    }
-
-    async function connectSerialPort() {
-      if (!("serial" in navigator)) {
-        showToast("Web Serial not supported in this browser. Use Chrome/Edge.");
-        return;
-      }
-      try {
-        serialPort = await navigator.serial.requestPort();
-        await serialPort.open({ baudRate: 115200 });
-        const textEncoder = new TextEncoderStream();
-        textEncoder.readable.pipeTo(serialPort.writable);
-        serialWriter = textEncoder.writable.getWriter();
-
-        updateSerialStatusUI(true);
-        showToast("ESP32 USB Serial Connected!");
-      } catch (err) {
-        console.error("Serial connect error:", err);
-        showToast("Serial connection cancelled or failed");
-      }
-    }
-
-    async function disconnectSerialPort() {
-      try {
-        if (serialWriter) {
-          await serialWriter.close();
-          serialWriter = null;
-        }
-        if (serialPort) {
-          await serialPort.close();
-          serialPort = null;
-        }
-      } catch (e) {
-        console.warn("Serial disconnect warning:", e);
-      }
-      updateSerialStatusUI(false);
-      showToast("ESP32 Disconnected");
-    }
-
-    function updateSerialStatusUI(connected) {
-      const statusEl = document.getElementById("esp32-serial-status");
-      const adminStatusEl = document.getElementById("admin-esp32-serial-status");
-      const adminConnectBtn = document.getElementById("admin-esp32-connect-btn");
-      const adminDisconnectBtn = document.getElementById("admin-esp32-disconnect-btn");
-      const statusText = connected ? "Connected via USB (115200)" : "Not Connected";
-      const statusClass = connected ? "text-emerald-600 font-bold" : "text-amber-600 font-bold";
-
-      if (statusEl) {
-        statusEl.textContent = statusText;
-        statusEl.className = statusClass;
-      }
-      if (adminStatusEl) {
-        adminStatusEl.textContent = statusText;
-        adminStatusEl.className = statusClass;
-      }
-      if (adminConnectBtn) adminConnectBtn.textContent = connected ? "Connected" : "Connect USB Serial";
-      if (adminDisconnectBtn) {
-        if (connected) adminDisconnectBtn.classList.remove("hidden");
-        else adminDisconnectBtn.classList.add("hidden");
-      }
-    }
-
-    async function sendSerialCommand(command) {
-      console.log("[ESP32 SERIAL TX]:", command.trim());
-      if (!serialWriter) return false;
-      try {
-        await serialWriter.write(command);
-        return true;
-      } catch (err) {
-        console.error("Serial write failed:", err);
-        updateSerialStatusUI(false);
-        return false;
+        console.warn("Storage save failed:", e);
       }
     }
 
     function applyBrandingAndSettings() {
       const logoImg = document.getElementById("home-brand-logo");
       const svgLogo = document.getElementById("mydr-svg-logo");
-      const normalizedLogo = normalizeImageUrl(settings.logoUrl || DEFAULT_SETTINGS.logoUrl);
+      const logoSrc = normalizeImageUrl(settings.logoUrl);
 
-      if (logoImg) {
-        if (normalizedLogo) {
-          logoImg.src = normalizedLogo;
-          logoImg.style.display = "block";
-          if (svgLogo) svgLogo.classList.add("hidden");
-        } else {
-          logoImg.style.display = "none";
-          if (svgLogo) svgLogo.classList.remove("hidden");
-        }
+      if (logoImg && logoSrc) {
+        logoImg.src = logoSrc;
+        logoImg.style.display = "block";
+        if (svgLogo) svgLogo.classList.add("hidden");
       }
 
       const taxDisplay = document.getElementById("tax-percent-display");
-      if (taxDisplay) {
-        taxDisplay.textContent = Number(settings.taxPercent ?? 5);
-      }
+      if (taxDisplay) taxDisplay.textContent = Number(settings.taxPercent ?? 5);
 
       const timingSummary = document.getElementById("esp32-timing-summary");
       if (timingSummary) {
-        const trigSec = getMotorTriggerSeconds();
-        const trigMs = getMotorTriggerMs();
+        const motorSec = getMotorTriggerSeconds();
         const gapSec = getInterItemGapSeconds();
-        timingSummary.textContent = `Trigger: ${trigSec}s (${trigMs}ms) • Gap: ${gapSec}s`;
+        timingSummary.textContent = `Trigger: ${motorSec}s (${Math.round(motorSec * 1000)}ms) • Gap: ${gapSec}s`;
       }
     }
 
-    function switchTab(tabName) {
-      if (currentTab === "payment" && tabName !== "payment") {
-        stopPaymentPolling();
-      }
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+      clearTimeout(toast._hideTimer);
+      toast._hideTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100");
+        toast.classList.add("opacity-0");
+      }, 2400);
+    }
 
+    // =========================================================================
+    // TAB NAVIGATION
+    // =========================================================================
+    function switchTab(tabName) {
       currentTab = tabName;
       const views = ["home", "menu", "cart", "payment", "dispense", "admin"];
       views.forEach(v => {
@@ -923,12 +746,14 @@
       const mainContainer = document.getElementById("main-container");
       if (mainContainer) mainContainer.scrollTop = 0;
 
+      if (tabName !== "payment") {
+        stopPaymentPolling();
+      }
+
       if (tabName === "menu") {
         renderMenu();
       } else if (tabName === "cart") {
         renderCart();
-      } else if (tabName === "payment") {
-        renderPaymentQR();
       } else if (tabName === "admin") {
         populateAdminSettingsForm();
         renderAdminProducts();
@@ -938,148 +763,179 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    // =========================================================================
+    // MENU & PRODUCT RENDERING
+    // =========================================================================
+    function renderCategoryPills() {
+      const container = document.getElementById("category-pills");
+      if (!container) return;
+      const categories = ["All", ...new Set(products.map(p => p.category).filter(Boolean))];
+      if (categories.length <= 2) {
+        container.classList.add("hidden");
+        return;
+      }
+      container.classList.remove("hidden");
+      container.innerHTML = categories.map(cat => {
+        const active = cat === activeCategory;
+        return `<button onclick="selectCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${active ? "green-gradient text-white shadow-green" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}">${cat}</button>`;
+      }).join("");
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderMenu();
+    }
+
     function filterMenu() {
       renderMenu();
     }
 
     function renderMenu() {
+      renderCategoryPills();
       const grid = document.getElementById("products-grid");
       if (!grid) return;
 
       const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
-      const filtered = products.filter(item => {
-        if (!query) return true;
-        return (
-          (item.name && item.name.toLowerCase().includes(query)) ||
-          (item.slot && item.slot.toLowerCase().includes(query))
-        );
+      const filtered = products.filter(p => {
+        const matchCat = activeCategory === "All" || p.category === activeCategory;
+        const matchQuery = !query ||
+          (p.name || "").toLowerCase().includes(query) ||
+          (p.slot || "").toLowerCase().includes(query) ||
+          (p.description || "").toLowerCase().includes(query);
+        return matchCat && matchQuery;
       });
 
-      if (filtered.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-2 sm:col-span-3 text-center py-10 text-neutral-400 text-xs">
-            No items match your search.
-          </div>
-        `;
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-neutral-400 text-xs sm:text-sm">No products found matching your search.</div>`;
         return;
       }
 
       grid.innerHTML = filtered.map(item => {
+        const stock = Number(item.stock ?? 0);
+        const outOfStock = stock <= 0;
+        const inCart = cart.find(c => c.id === item.id);
+        const qtyInCart = inCart ? inCart.qty : 0;
         const fallbackSrc = getFallbackProductVisual(item.slot, item.name);
         const imgSrc = normalizeImageUrl(item.image) || fallbackSrc;
-        const stockCount = typeof item.stock === "number" ? item.stock : 99;
-        const isOutOfStock = stockCount <= 0;
 
         return `
-          <div class="bg-white rounded-2xl p-3 shadow-card border border-gray-100 flex flex-col justify-between gap-2.5 ${isOutOfStock ? "opacity-60" : ""}">
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-green-50 text-[#16A34A]">${item.slot || "ITEM"}</span>
-                <span class="font-display font-extrabold text-sm text-neutral-900">₹${Number(item.price || 0)}</span>
+          <div class="bg-white rounded-3xl p-3.5 sm:p-4 shadow-card border border-gray-100 flex flex-col justify-between gap-2.5 ${outOfStock ? "opacity-60" : ""}">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-green-50 text-[#16A34A] border border-green-100">${item.slot}</span>
+                <span class="text-[10px] font-semibold ${outOfStock ? "text-red-500" : "text-neutral-400"}">${outOfStock ? "Out of stock" : `${stock} left`}</span>
               </div>
-              <div class="w-full h-24 rounded-xl bg-neutral-50 border border-gray-100 flex items-center justify-center overflow-hidden p-1.5 relative">
+              <div class="w-full h-28 sm:h-32 bg-neutral-50 rounded-2xl p-2 flex items-center justify-center overflow-hidden">
                 <img src="${imgSrc}" alt="${item.name}" class="max-h-full max-w-full object-contain" onerror="this.onerror=null; this.src='${fallbackSrc}'" />
-                ${isOutOfStock ? `<span class="absolute inset-0 bg-white/80 flex items-center justify-center text-[10px] font-extrabold uppercase tracking-wider text-red-600">Out of Stock</span>` : ""}
               </div>
-              <div class="flex items-center justify-between mt-2 gap-1">
-                <h4 class="font-display font-bold text-xs sm:text-sm text-neutral-800 line-clamp-1 leading-snug">${item.name}</h4>
+              <div>
+                <h3 class="font-display font-bold text-xs sm:text-sm text-neutral-900 line-clamp-1">${item.name}</h3>
+                <p class="text-[10px] sm:text-[11px] text-neutral-500 line-clamp-2 mt-0.5">${item.description || ""}</p>
               </div>
-              <p class="text-[10px] sm:text-[11px] text-neutral-500 line-clamp-2 mt-0.5 leading-tight">${item.description || ""}</p>
-              <span class="text-[10px] font-medium ${isOutOfStock ? "text-red-500" : "text-neutral-400"} block mt-1">
-                ${isOutOfStock ? "0 left" : `${stockCount} in stock`}
-              </span>
             </div>
-            <button onclick="addToCart('${item.id}')" ${isOutOfStock ? "disabled" : ""} class="w-full ${isOutOfStock ? "bg-neutral-200 text-neutral-500 cursor-not-allowed" : "green-gradient text-white shadow-green hover:opacity-95 active:scale-95"} font-display font-bold text-xs py-2 rounded-xl transition">
-              ${isOutOfStock ? "Unavailable" : "+ Add to Cart"}
-            </button>
+
+            <div class="pt-1.5 border-t border-gray-100 flex items-center justify-between gap-2">
+              <span class="font-display font-extrabold text-sm sm:text-base text-neutral-900">₹${Number(item.price || 0)}</span>
+              ${outOfStock ? `
+                <button disabled class="px-3 py-1.5 rounded-xl bg-neutral-100 text-neutral-400 text-[11px] font-bold cursor-not-allowed">Sold Out</button>
+              ` : qtyInCart > 0 ? `
+                <div class="flex items-center gap-1.5 bg-green-50 border border-green-200 rounded-xl px-1.5 py-1">
+                  <button onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white text-neutral-800 font-bold text-xs shadow-xs flex items-center justify-center">-</button>
+                  <span class="text-xs font-extrabold text-[#16A34A] min-w-[16px] text-center">${qtyInCart}</span>
+                  <button onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded-lg green-gradient text-white font-bold text-xs flex items-center justify-center">+</button>
+                </div>
+              ` : `
+                <button onclick="addToCart('${item.id}')" class="px-3.5 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green hover:opacity-95 transition active:scale-95">
+                  + Add
+                </button>
+              `}
+            </div>
           </div>
         `;
       }).join("");
     }
 
+    // =========================================================================
+    // CART LOGIC
+    // =========================================================================
     function addToCart(productId) {
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
-
-      const maxStock = typeof prod.stock === "number" ? prod.stock : 99;
-      if (maxStock <= 0) {
-        showToast(`${prod.name} is out of stock`);
+      const stock = Number(prod.stock ?? 0);
+      if (stock <= 0) {
+        showToast("Item out of stock");
         return;
       }
 
       const existing = cart.find(c => c.id === productId);
       if (existing) {
-        if (existing.qty >= maxStock) {
-          showToast(`Only ${maxStock} available in slot ${prod.slot}`);
+        if (existing.qty >= stock) {
+          showToast(`Only ${stock} available in ${prod.slot}`);
           return;
         }
         existing.qty += 1;
       } else {
-        cart.push({
-          id: prod.id,
-          slot: prod.slot,
-          name: prod.name,
-          price: Number(prod.price || 0),
-          image: prod.image,
-          qty: 1
-        });
+        cart.push({ id: productId, qty: 1 });
       }
 
-      saveState();
+      renderMenu();
       updateCartUI();
-      showToast(`${prod.name} added to cart`);
+      showToast(`Added ${prod.name}`);
     }
 
     function updateCartQty(productId, delta) {
+      const prod = products.find(p => p.id === productId);
       const idx = cart.findIndex(c => c.id === productId);
       if (idx === -1) return;
 
-      if (delta > 0) {
-        const prod = products.find(p => p.id === productId);
-        const maxStock = prod && typeof prod.stock === "number" ? prod.stock : 99;
-        if (cart[idx].qty >= maxStock) {
-          showToast(`Max stock (${maxStock}) reached`);
+      const nextQty = cart[idx].qty + delta;
+      if (nextQty <= 0) {
+        cart.splice(idx, 1);
+      } else {
+        const maxStock = prod ? Number(prod.stock ?? 0) : 99;
+        if (nextQty > maxStock) {
+          showToast(`Max stock ${maxStock} reached`);
           return;
         }
+        cart[idx].qty = nextQty;
       }
 
-      cart[idx].qty += delta;
-      if (cart[idx].qty <= 0) {
-        cart.splice(idx, 1);
-      }
-      saveState();
+      renderMenu();
       renderCart();
       updateCartUI();
     }
 
     function clearCart() {
       cart = [];
-      saveState();
+      renderMenu();
       renderCart();
       updateCartUI();
       showToast("Cart cleared");
     }
 
     function getCartTotals() {
-      const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 1), 0);
+      let subtotal = 0;
+      let totalCount = 0;
+      cart.forEach(entry => {
+        const prod = products.find(p => p.id === entry.id);
+        if (prod) {
+          subtotal += Number(prod.price || 0) * entry.qty;
+          totalCount += entry.qty;
+        }
+      });
       const taxRate = Number(settings.taxPercent ?? 5) / 100;
       const tax = Math.round(subtotal * taxRate);
       const total = subtotal + tax;
-      const totalCount = cart.reduce((sum, item) => sum + Number(item.qty || 1), 0);
       return { subtotal, tax, total, totalCount };
     }
 
     function updateCartUI() {
       const { total, totalCount } = getCartTotals();
-
       const badge = document.getElementById("cart-badge");
       if (badge) {
-        if (totalCount > 0) {
-          badge.textContent = totalCount;
-          badge.classList.remove("hidden");
-        } else {
-          badge.classList.add("hidden");
-        }
+        badge.textContent = totalCount;
+        if (totalCount > 0) badge.classList.remove("hidden");
+        else badge.classList.add("hidden");
       }
 
       const floatingBar = document.getElementById("floating-cart-bar");
@@ -1087,10 +943,9 @@
       const floatingTotal = document.getElementById("floating-cart-total");
 
       if (floatingBar) {
-        const showFloating = totalCount > 0 && (currentTab === "home" || currentTab === "menu");
-        if (showFloating) {
+        if (totalCount > 0 && currentTab === "menu") {
           floatingBar.classList.remove("hidden");
-          if (floatingCount) floatingCount.textContent = `${totalCount} item${totalCount > 1 ? "s" : ""}`;
+          if (floatingCount) floatingCount.textContent = `${totalCount} ${totalCount === 1 ? "Item" : "Items"}`;
           if (floatingTotal) floatingTotal.textContent = `₹${total}`;
         } else {
           floatingBar.classList.add("hidden");
@@ -1101,79 +956,67 @@
     function renderCart() {
       const container = document.getElementById("cart-items-container");
       const summaryCard = document.getElementById("cart-summary-card");
-      const checkoutWrapper = document.getElementById("checkout-btn-wrapper");
+      const checkoutWrap = document.getElementById("checkout-btn-wrapper");
       const clearBtn = document.getElementById("clear-cart-btn");
-
       if (!container) return;
 
-      if (cart.length === 0) {
+      if (!cart.length) {
         container.innerHTML = `
-          <div class="text-center py-12 bg-neutral-50 rounded-3xl border border-dashed border-gray-200 space-y-3">
-            <p class="text-xs text-neutral-500 font-medium">Your cart is empty.</p>
-            <button onclick="switchTab('menu')" class="px-4 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green">
-              Browse Menu
-            </button>
+          <div class="text-center py-14 bg-neutral-50 rounded-3xl border border-gray-100 space-y-3">
+            <p class="text-xs sm:text-sm text-neutral-500 font-medium">Your cart is empty.</p>
+            <button onclick="switchTab('menu')" class="px-5 py-2.5 rounded-xl green-gradient text-white text-xs font-bold shadow-green">Browse Menu</button>
           </div>
         `;
-        if (summaryCard) summaryCard.classList.add("hidden");
-        if (checkoutWrapper) checkoutWrapper.classList.add("hidden");
-        if (clearBtn) clearBtn.classList.add("hidden");
+        summaryCard?.classList.add("hidden");
+        checkoutWrap?.classList.add("hidden");
+        clearBtn?.classList.add("hidden");
         return;
       }
 
-      if (clearBtn) clearBtn.classList.remove("hidden");
-      if (summaryCard) summaryCard.classList.remove("hidden");
-      if (checkoutWrapper) checkoutWrapper.classList.remove("hidden");
+      clearBtn?.classList.remove("hidden");
+      summaryCard?.classList.remove("hidden");
+      checkoutWrap?.classList.remove("hidden");
 
-      container.innerHTML = cart.map(item => {
-        const fallbackSrc = getFallbackProductVisual(item.slot, item.name);
-        const imgSrc = normalizeImageUrl(item.image) || fallbackSrc;
+      container.innerHTML = cart.map(entry => {
+        const prod = products.find(p => p.id === entry.id);
+        if (!prod) return "";
+        const fallbackSrc = getFallbackProductVisual(prod.slot, prod.name);
+        const imgSrc = normalizeImageUrl(prod.image) || fallbackSrc;
         return `
-          <div class="bg-white rounded-2xl p-3 shadow-card border border-gray-100 flex items-center justify-between gap-3">
-            <img src="${imgSrc}" alt="${item.name}" class="w-12 h-12 rounded-xl object-contain bg-green-50/50 p-1 border border-green-100 shrink-0" onerror="this.onerror=null; this.src='${fallbackSrc}'" />
-            <div class="flex-1 min-w-0">
-              <span class="text-[10px] font-mono font-bold text-[#16A34A]">${item.slot || ""}</span>
-              <h4 class="font-display font-bold text-xs text-neutral-900 truncate">${item.name}</h4>
-              <p class="text-xs font-bold text-neutral-600">₹${Number(item.price || 0) * Number(item.qty || 1)}</p>
+          <div class="bg-white rounded-2xl p-3.5 shadow-card border border-gray-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${imgSrc}" alt="${prod.name}" class="w-14 h-14 rounded-xl object-contain bg-neutral-50 p-1 shrink-0" onerror="this.onerror=null; this.src='${fallbackSrc}'" />
+              <div class="min-w-0">
+                <span class="text-[10px] font-mono font-bold text-[#16A34A]">${prod.slot}</span>
+                <h4 class="font-display font-bold text-xs sm:text-sm text-neutral-900 truncate">${prod.name}</h4>
+                <p class="text-xs font-bold text-neutral-600">₹${Number(prod.price || 0)} each</p>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="updateCartQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-neutral-100 hover:bg-neutral-200 font-bold text-xs flex items-center justify-center">-</button>
-              <span class="text-xs font-bold w-5 text-center">${item.qty}</span>
-              <button onclick="updateCartQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-green-50 hover:bg-green-100 text-[#16A34A] font-bold text-xs flex items-center justify-center">+</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="updateCartQty('${prod.id}', -1)" class="w-8 h-8 rounded-xl bg-neutral-100 hover:bg-neutral-200 font-bold text-sm">-</button>
+              <span class="font-display font-extrabold text-sm w-5 text-center">${entry.qty}</span>
+              <button onclick="updateCartQty('${prod.id}', 1)" class="w-8 h-8 rounded-xl green-gradient text-white font-bold text-sm">+</button>
             </div>
           </div>
         `;
       }).join("");
 
       const { subtotal, tax, total } = getCartTotals();
-      const subEl = document.getElementById("cart-subtotal");
-      const taxEl = document.getElementById("cart-tax");
-      const totEl = document.getElementById("cart-total");
-      const taxPctEl = document.getElementById("tax-percent-display");
-
-      if (subEl) subEl.textContent = `₹${subtotal}`;
-      if (taxEl) taxEl.textContent = `₹${tax}`;
-      if (totEl) totEl.textContent = `₹${total}`;
-      if (taxPctEl) taxPctEl.textContent = Number(settings.taxPercent ?? 5);
+      document.getElementById("cart-subtotal").textContent = `₹${subtotal}`;
+      document.getElementById("cart-tax").textContent = `₹${tax}`;
+      document.getElementById("cart-total").textContent = `₹${total}`;
     }
 
+    // =========================================================================
+    // PAYMENT (RAZORPAY DYNAMIC QR & WEBHOOK POLLING)
+    // =========================================================================
     function proceedToPayment() {
-      if (cart.length === 0) {
+      if (!cart.length) {
         showToast("Your cart is empty");
         return;
       }
       switchTab("payment");
-    }
-
-    // =========================================================================
-    // RAZORPAY DYNAMIC QR GENERATION & WEBHOOK PAYMENT VERIFICATION
-    // =========================================================================
-    function stopPaymentPolling() {
-      if (paymentPollInterval) {
-        clearInterval(paymentPollInterval);
-        paymentPollInterval = null;
-      }
-      activeQrId = null;
+      renderPaymentQR();
     }
 
     function cancelPaymentAndBack() {
@@ -1181,243 +1024,334 @@
       switchTab("cart");
     }
 
-    function simulateWebhookPayment() {
-      showToast("Simulated Payment Verified! Dispensing items...");
-      handlePaymentVerified();
+    function stopPaymentPolling() {
+      if (paymentPollTimer) {
+        clearInterval(paymentPollTimer);
+        paymentPollTimer = null;
+      }
     }
 
     async function renderPaymentQR() {
       stopPaymentPolling();
-
       const { total } = getCartTotals();
       const amountText = document.getElementById("qr-amount-text");
-      const upiText = document.getElementById("upi-id-display");
+      const idDisplay = document.getElementById("upi-id-display");
+      const loader = document.getElementById("qr-loader");
       const qrImg = document.getElementById("upi-qr-image");
-      const qrLoader = document.getElementById("qr-loader");
-      const listenerText = document.getElementById("payment-listener-text");
-      const statusBadge = document.getElementById("payment-status-badge");
-      const retryBtn = document.getElementById("retry-qr-btn");
       const simBtn = document.getElementById("simulate-payment-btn");
+      const retryBtn = document.getElementById("retry-qr-btn");
+      const badge = document.getElementById("payment-status-badge");
 
       if (amountText) amountText.textContent = `Amount: ₹${total}`;
-      if (upiText) upiText.textContent = "Connecting to Netlify Razorpay API...";
-      if (statusBadge) {
-        statusBadge.textContent = "Creating QR...";
-        statusBadge.className = "text-xs font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full";
-      }
-      if (listenerText) listenerText.textContent = "Generating Razorpay Dynamic QR...";
-      if (retryBtn) retryBtn.classList.add("hidden");
-      if (simBtn) simBtn.classList.add("hidden");
-
-      if (qrImg) qrImg.classList.add("hidden");
-      if (qrLoader) {
-        qrLoader.textContent = "Generating Razorpay QR...";
-        qrLoader.classList.remove("hidden");
-      }
+      if (badge) badge.textContent = "Awaiting Payment";
+      loader?.classList.remove("hidden");
+      qrImg?.classList.add("hidden");
+      retryBtn?.classList.add("hidden");
+      simBtn?.classList.add("hidden");
 
       try {
-        const res = await fetch(`${API_BASE_URL}/create-qr`, {
+        const res = await fetch(`${RAZORPAY_API_BASE}/create-qr`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             amount: total,
-            items: cart.map(c => ({ slot: c.slot, name: c.name, qty: c.qty, price: c.price }))
+            kioskId: getKioskId(),
+            items: cart.map(c => {
+              const p = products.find(x => x.id === c.id);
+              return { slot: p?.slot, name: p?.name, qty: c.qty, price: p?.price };
+            })
           })
         });
 
-        const rawText = await res.text();
-        let data = {};
-        try {
-          data = JSON.parse(rawText);
-        } catch (parseErr) {
-          throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 120) || "Non-JSON response"}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        activePaymentQrId = data.qrId || data.id || null;
+
+        if (idDisplay) idDisplay.textContent = activePaymentQrId ? `QR ID: ${activePaymentQrId}` : "Scan QR to Pay";
+        if (qrImg && data.imageUrl) {
+          qrImg.src = data.imageUrl;
+          qrImg.classList.remove("hidden");
+          loader?.classList.add("hidden");
         }
-
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} - ${data.error || data.message || "Failed to generate Razorpay QR"}`);
+        if (activePaymentQrId) {
+          startPaymentWebhookPolling(activePaymentQrId);
         }
-
-        const qrImageUrl = data.image_url || data.qr_url || data.qrCodeUrl || (data.qr && data.qr.image_url);
-        activeQrId = data.qr_id || data.id || (data.qr && data.qr.id) || null;
-
-        if (!qrImageUrl || !activeQrId) {
-          throw new Error("Missing image_url or qr_id in Razorpay response");
-        }
-
-        if (qrImg) {
-          qrImg.src = qrImageUrl;
-          qrImg.onload = () => {
-            if (qrLoader) qrLoader.classList.add("hidden");
-            qrImg.classList.remove("hidden");
-          };
-        }
-
-        if (upiText) upiText.textContent = `Razorpay QR ID: ${activeQrId}`;
-        if (statusBadge) statusBadge.textContent = "Awaiting Payment";
-        if (listenerText) listenerText.textContent = "Waiting for Razorpay Webhook confirmation...";
-
-        startPaymentPolling(activeQrId);
       } catch (err) {
-        console.warn("Razorpay API fallback to Preview QR:", err);
-        const demoQrId = "qr_demo_" + Math.floor(100000 + Math.random() * 900000);
-        activeQrId = demoQrId;
-        const upiPayload = encodeURIComponent(`upi://pay?pa=vendupro@razorpay&pn=VenduPro%20Kiosk&am=${total}&cu=INR&tn=${demoQrId}`);
-        const fallbackQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${upiPayload}`;
-
+        // Fallback preview QR so kiosk testing works even offline or without backend
+        const fallbackUpi = encodeURIComponent(`upi://pay?pa=vendupro@upi&pn=VenduPro&am=${total}&cu=INR`);
         if (qrImg) {
-          qrImg.src = fallbackQrUrl;
-          qrImg.onload = () => {
-            if (qrLoader) qrLoader.classList.add("hidden");
-            qrImg.classList.remove("hidden");
-          };
+          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${fallbackUpi}`;
+          qrImg.classList.remove("hidden");
         }
-
-        if (upiText) upiText.textContent = `Preview QR ID: ${demoQrId}`;
-        if (statusBadge) {
-          statusBadge.textContent = "Preview / Sandbox Mode";
-          statusBadge.className = "text-xs font-bold text-amber-700 bg-amber-50 px-3 py-1 rounded-full";
-        }
-        if (listenerText) listenerText.textContent = "Standalone preview active — click below to simulate webhook.";
-        if (simBtn) simBtn.classList.remove("hidden");
-        if (retryBtn) retryBtn.classList.remove("hidden");
-        if (window.lucide) lucide.createIcons();
+        loader?.classList.add("hidden");
+        if (idDisplay) idDisplay.textContent = "Demo / Offline UPI QR Mode";
+        simBtn?.classList.remove("hidden");
+        retryBtn?.classList.remove("hidden");
       }
     }
 
-    function startPaymentPolling(qrId) {
+    function startPaymentWebhookPolling(qrId) {
       stopPaymentPolling();
-      activeQrId = qrId;
-
-      paymentPollInterval = setInterval(async () => {
-        if (currentTab !== "payment" || !activeQrId) {
-          stopPaymentPolling();
-          return;
-        }
-
+      paymentPollTimer = setInterval(async () => {
         try {
-          const res = await fetch(`${API_BASE_URL}/check-payment?qr_id=${encodeURIComponent(activeQrId)}`);
+          const res = await fetch(`${RAZORPAY_API_BASE}/check-payment?qrId=${encodeURIComponent(qrId)}`);
           if (!res.ok) return;
           const data = await res.json();
-
-          const isPaid =
-            data.paid === true ||
-            data.status === "paid" ||
-            data.status === "captured" ||
-            data.payment_status === "captured" ||
-            (data.payments_count_received && data.payments_count_received > 0);
-
-          if (isPaid) {
+          if (data.paid === true || data.status === "paid" || data.status === "captured") {
             stopPaymentPolling();
-            showToast("Payment Verified via Webhook! Dispensing items...");
-            handlePaymentVerified();
+            onPaymentConfirmed();
           }
-        } catch (err) {
-          console.warn("Payment status check error:", err);
-        }
-      }, 2000);
+        } catch {}
+      }, 2500);
     }
 
-    function handlePaymentVerified() {
-      const totals = getCartTotals();
-      const orderSnapshot = cart.map(c => ({ id: c.id, slot: c.slot, name: c.name, qty: c.qty, price: c.price }));
-      logOrderToFirebase(orderSnapshot, totals);
-      syncStockDecrementToFirebase(orderSnapshot);
+    function simulateWebhookPayment() {
       stopPaymentPolling();
-      switchTab("dispense");
+      onPaymentConfirmed();
+    }
+
+    function onPaymentConfirmed() {
+      const badge = document.getElementById("payment-status-badge");
+      if (badge) badge.textContent = "Payment Confirmed!";
+      showToast("Payment Received! Dispensing...");
       startDispenseSequence();
     }
 
+    // =========================================================================
+    // DISPENSE SEQUENCE & ESP32 SERIAL TRIGGER
+    // =========================================================================
     function clearDispenseTimers() {
-      clearInterval(dispenseTimer);
-      dispenseStepTimers.forEach(t => clearTimeout(t));
-      dispenseStepTimers = [];
+      dispenseTimers.forEach(t => clearTimeout(t));
+      dispenseTimers = [];
     }
 
-    function startDispenseSequence() {
+    async function startDispenseSequence() {
       clearDispenseTimers();
-      dispenseRunId += 1;
-      const runId = dispenseRunId;
+      switchTab("dispense");
 
-      const statusEl = document.getElementById("dispense-status-label");
-      const subEl = document.getElementById("dispense-sub-label");
-      const barEl = document.getElementById("dispense-progress-bar");
+      const statusLabel = document.getElementById("dispense-status-label");
+      const subLabel = document.getElementById("dispense-sub-label");
+      const progressBar = document.getElementById("dispense-progress-bar");
       const doneBtn = document.getElementById("dispense-done-btn");
 
-      if (barEl) barEl.style.width = "0%";
-      if (doneBtn) doneBtn.classList.add("hidden");
+      doneBtn?.classList.add("hidden");
+      if (progressBar) progressBar.style.width = "10%";
 
+      // Expand cart items into individual dispense steps
       const dispenseQueue = [];
-      cart.forEach(item => {
-        const qty = Math.max(1, Number(item.qty || 1));
-        for (let i = 0; i < qty; i++) {
-          dispenseQueue.push({ slot: item.slot || "ITEM", name: item.name || "Item" });
+      cart.forEach(entry => {
+        const prod = products.find(p => p.id === entry.id);
+        if (prod) {
+          for (let i = 0; i < entry.qty; i++) {
+            dispenseQueue.push(prod);
+          }
+          prod.stock = Math.max(0, Number(prod.stock ?? 0) - entry.qty);
         }
       });
 
-      const slots = [...new Set(dispenseQueue.map(q => q.slot))].join(", ");
+      const orderSnapshot = [...cart];
+      const orderTotals = getCartTotals();
+      cart = [];
+      saveState();
+      updateCartUI();
+      pushFirebaseConfig();
+      recordFirebaseOrder(orderSnapshot, orderTotals);
 
-      if (dispenseQueue.length === 0) {
-        if (barEl) barEl.style.width = "100%";
-        if (statusEl) statusEl.textContent = "Dispense Complete!";
-        if (subEl) subEl.textContent = "Thank you for your purchase!";
-        if (doneBtn) doneBtn.classList.remove("hidden");
+      const motorMs = Math.round(getMotorTriggerSeconds() * 1000);
+      const gapMs = Math.round(getInterItemGapSeconds() * 1000);
+
+      for (let i = 0; i < dispenseQueue.length; i++) {
+        const item = dispenseQueue[i];
+        const pct = Math.round(((i + 0.5) / dispenseQueue.length) * 90);
+        if (statusLabel) statusLabel.textContent = `Dispensing ${item.name} (${item.slot})...`;
+        if (subLabel) subLabel.textContent = `Item ${i + 1} of ${dispenseQueue.length}`;
+        if (progressBar) progressBar.style.width = `${pct}%`;
+
+        await sendEsp32Command(`DISPENSE:${item.slot}:${motorMs}\n`);
+        await new Promise(r => {
+          const t = setTimeout(r, motorMs + (i < dispenseQueue.length - 1 ? gapMs : 300));
+          dispenseTimers.push(t);
+        });
+      }
+
+      if (statusLabel) statusLabel.textContent = "Dispense Complete!";
+      if (subLabel) subLabel.textContent = "Thank you! Please collect your items from the tray.";
+      if (progressBar) progressBar.style.width = "100%";
+      doneBtn?.classList.remove("hidden");
+    }
+
+    async function connectSerialPort() {
+      if (!("serial" in navigator)) {
+        showToast("Web Serial not supported on this browser");
         return;
       }
-
-      const totalSteps = dispenseQueue.length;
-      const trigSec = getMotorTriggerSeconds();
-      const trigMs = getMotorTriggerMs();
-      const gapSec = getInterItemGapSeconds();
-      const gapMs = getInterItemGapMs();
-
-      function triggerNextMotor(index) {
-        if (runId !== dispenseRunId) return;
-
-        if (index >= totalSteps) {
-          if (barEl) barEl.style.width = "100%";
-          if (statusEl) statusEl.textContent = "Dispense Complete!";
-          if (subEl) subEl.textContent = slots ? `Collected from slot(s): ${slots}` : "Thank you for your purchase!";
-          if (doneBtn) doneBtn.classList.remove("hidden");
-          cart = [];
-          saveState();
-          updateCartUI();
-          return;
-        }
-
-        const currentItem = dispenseQueue[index];
-        sendSerialCommand(`DISPENSE:${currentItem.slot}:${trigMs}\n`);
-        if (statusEl) statusEl.textContent = `Triggering Slot ${currentItem.slot} (${index + 1}/${totalSteps})`;
-        if (subEl) subEl.textContent = `Motor ON for ${trigSec}s • ${currentItem.name}`;
-        if (barEl) barEl.style.width = `${Math.round(((index + 0.4) / totalSteps) * 100)}%`;
-
-        const stopMotorTimer = setTimeout(() => {
-          if (runId !== dispenseRunId) return;
-
-          sendSerialCommand(`STOP:${currentItem.slot}\n`);
-          if (barEl) barEl.style.width = `${Math.round(((index + 1) / totalSteps) * 100)}%`;
-
-          if (index + 1 < totalSteps) {
-            if (statusEl) statusEl.textContent = `Slot ${currentItem.slot} Done — Waiting ${gapSec}s...`;
-            if (subEl) subEl.textContent = `Next: Slot ${dispenseQueue[index + 1].slot} (${dispenseQueue[index + 1].name})`;
-
-            const gapTimer = setTimeout(() => {
-              triggerNextMotor(index + 1);
-            }, gapMs);
-            dispenseStepTimers.push(gapTimer);
-          } else {
-            triggerNextMotor(index + 1);
-          }
-        }, trigMs);
-
-        dispenseStepTimers.push(stopMotorTimer);
+      try {
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate: 115200 });
+        serialWriter = serialPort.writable.getWriter();
+        updateSerialStatusUI(true);
+        showToast("ESP32 USB Serial Connected");
+      } catch (err) {
+        showToast("Serial connection cancelled");
       }
+    }
 
-      triggerNextMotor(0);
+    async function disconnectSerialPort() {
+      try {
+        if (serialWriter) {
+          serialWriter.releaseLock();
+          serialWriter = null;
+        }
+        if (serialPort) {
+          await serialPort.close();
+          serialPort = null;
+        }
+      } catch {}
+      updateSerialStatusUI(false);
+      showToast("ESP32 Disconnected");
+    }
+
+    function updateSerialStatusUI(connected) {
+      const adminStatus = document.getElementById("admin-esp32-serial-status");
+      const modalStatus = document.getElementById("esp32-serial-status");
+      const connectBtn = document.getElementById("admin-esp32-connect-btn");
+      const disconnectBtn = document.getElementById("admin-esp32-disconnect-btn");
+
+      [adminStatus, modalStatus].forEach(el => {
+        if (!el) return;
+        el.textContent = connected ? "Connected" : "Not Connected";
+        el.className = connected ? "text-[#16A34A] font-bold" : "text-amber-600 font-bold";
+      });
+
+      if (connectBtn && disconnectBtn) {
+        if (connected) {
+          connectBtn.classList.add("hidden");
+          disconnectBtn.classList.remove("hidden");
+        } else {
+          connectBtn.classList.remove("hidden");
+          disconnectBtn.classList.add("hidden");
+        }
+      }
+    }
+
+    async function sendEsp32Command(cmd) {
+      if (!serialWriter) return;
+      try {
+        const encoder = new TextEncoder();
+        await serialWriter.write(encoder.encode(cmd));
+      } catch (err) {
+        console.warn("ESP32 write error:", err);
+      }
     }
 
     // =========================================================================
-    // ADMIN PANEL FUNCTIONS (Password: 1234)
+    // FIREBASE REALTIME DATABASE SYNC (REST + SSE)
     // =========================================================================
+    async function pullFirebaseConfig(silent = false) {
+      const base = getFirebaseBaseUrl();
+      if (!base) return;
+      try {
+        const res = await fetch(`${base}/kiosks/${getKioskId()}/kioskConfig.json`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data) return;
+        if (Array.isArray(data.products) && data.products.length) {
+          products = data.products;
+        }
+        if (data.settings) {
+          settings = { ...settings, ...data.settings };
+        }
+        saveState();
+        applyBrandingAndSettings();
+        renderMenu();
+        if (currentTab === "admin") {
+          populateAdminSettingsForm();
+          renderAdminProducts();
+        }
+        if (!silent) showToast("Synced from Firebase");
+      } catch (err) {
+        console.warn("Firebase pull skipped:", err);
+      }
+    }
+
+    async function pushFirebaseConfig() {
+      const base = getFirebaseBaseUrl();
+      if (!base) return;
+      try {
+        await fetch(`${base}/kiosks/${getKioskId()}/kioskConfig.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            products,
+            settings,
+            updatedAt: Date.now()
+          })
+        });
+      } catch (err) {
+        console.warn("Firebase push failed:", err);
+      }
+    }
+
+    async function recordFirebaseOrder(orderItems, totals) {
+      const base = getFirebaseBaseUrl();
+      if (!base) return;
+      try {
+        await fetch(`${base}/kiosks/${getKioskId()}/orders.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: orderItems,
+            totals,
+            createdAt: Date.now()
+          })
+        });
+      } catch {}
+    }
+
+    function startFirebaseRealtimeListener() {
+      if (firebaseEventSource) {
+        firebaseEventSource.close();
+        firebaseEventSource = null;
+      }
+      const base = getFirebaseBaseUrl();
+      if (!base || typeof EventSource === "undefined") return;
+
+      try {
+        firebaseEventSource = new EventSource(`${base}/kiosks/${getKioskId()}/kioskConfig.json`);
+        const onSyncEvent = (e) => {
+          try {
+            const payload = JSON.parse(e.data);
+            if (!payload || !payload.data) return;
+            pullFirebaseConfig(true);
+          } catch {}
+        };
+        firebaseEventSource.addEventListener("put", onSyncEvent);
+        firebaseEventSource.addEventListener("patch", onSyncEvent);
+      } catch {}
+    }
+
+    // =========================================================================
+    // ADMIN PANEL FUNCTIONS (Password: 1234 • 3-Tap Secret Trigger on Logo)
+    // =========================================================================
+    let logoTapCount = 0;
+    let logoTapTimer = null;
+
+    function handleLogoTap() {
+      logoTapCount += 1;
+      clearTimeout(logoTapTimer);
+
+      if (logoTapCount >= 3) {
+        logoTapCount = 0;
+        openAdminLockModal();
+        return;
+      }
+
+      logoTapTimer = setTimeout(() => {
+        logoTapCount = 0;
+        switchTab("home");
+      }, 650);
+    }
+
     function openAdminLockModal() {
       const modal = document.getElementById("admin-pin-modal");
       const input = document.getElementById("admin-pin-input");
@@ -1479,9 +1413,7 @@
       settings.interItemGapSeconds = Number.isFinite(gapVal) && gapVal >= 0 ? gapVal : DEFAULT_INTER_ITEM_GAP_SECONDS;
       settings.taxPercent = Number.isFinite(taxVal) && taxVal >= 0 ? taxVal : 5;
       settings.logoUrl = normalizeImageUrl(logoVal) || DEFAULT_SETTINGS.logoUrl;
-      if (fbVal) {
-        settings.firebaseDbUrl = fbVal.replace(/\/+$/, "");
-      }
+      settings.firebaseDbUrl = fbVal ? fbVal.replace(/\/+$/, "") : "";
 
       saveState();
       applyBrandingAndSettings();
@@ -1495,7 +1427,7 @@
       if (!list) return;
 
       if (!products.length) {
-        list.innerHTML = `<p class="text-xs text-neutral-400 text-center py-6">No products yet. Click + Add Product.</p>`;
+        list.innerHTML = `<p class="col-span-full text-xs text-neutral-400 text-center py-6">No products yet. Click + Add Product.</p>`;
         return;
       }
 
@@ -1652,6 +1584,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      setupPwaManifestAndWorker();
       loadState();
       applyBrandingAndSettings();
       renderMenu();
