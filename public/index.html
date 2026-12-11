@@ -1101,7 +1101,7 @@
         if (qrImg) {
           // Razorpay hosted QR sheets (rzp.io / razorpay.com) contain header text & ribbons; zoom in gently without clipping QR corners
           if (resolvedImgUrl.includes("razorpay.com") || resolvedImgUrl.includes("rzp.io")) {
-            qrImg.className = "w-full h-full object-cover object-[50%_51.5%] scale-[1.45]";
+            qrImg.className = "w-full h-full object-cover object-[50%_51.5%] scale-[1.65]";
           } else {
             qrImg.className = "w-full h-full object-contain p-2";
           }
