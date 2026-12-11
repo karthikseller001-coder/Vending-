@@ -1145,19 +1145,22 @@
           startPaymentStatusPolling(qrId);
         }
       } catch (err) {
-        console.warn("Razorpay QR API unavailable, using fallback:", err);
-        if (idDisplay) idDisplay.textContent = `Demo / Offline QR (${err.message})`;
-        const demoUpi = `upi://pay?pa=vendupro@okaxis&pn=VenduPro&am=${total}&cu=INR`;
-        if (qrImg) {
-          qrImg.className = "w-full h-full object-contain p-2";
-          qrImg.onload = () => {
-            loader?.classList.add("hidden");
-            qrImg.classList.remove("hidden");
-            startQrCountdown();
-          };
-          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(demoUpi)}`;
+        console.error("Razorpay QR API failed:", err);
+        if (idDisplay) {
+          idDisplay.textContent = `Razorpay Error: ${err.message}`;
+          idDisplay.className = "text-[11px] font-mono text-red-600 font-semibold break-words";
         }
-        simBtn?.classList.remove("hidden");
+        if (listenerText) {
+          listenerText.textContent = "Live Razorpay QR generation failed. Check Netlify Function & API keys.";
+        }
+        if (loader) {
+          loader.textContent = "Live QR unavailable";
+          loader.className = "text-xs text-red-600 font-semibold px-3 text-center";
+        }
+        if (qrImg) {
+          qrImg.src = "";
+          qrImg.classList.add("hidden");
+        }
         retryBtn?.classList.remove("hidden");
       }
     }
