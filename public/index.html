@@ -256,7 +256,7 @@
             <p id="upi-id-display" class="text-[11px] font-mono text-neutral-500 break-words">Generating Razorpay Dynamic QR...</p>
             <div class="w-56 h-56 sm:w-64 sm:h-64 mx-auto bg-white rounded-2xl border-2 border-neutral-200 flex items-center justify-center relative overflow-hidden">
               <div id="qr-loader" class="text-xs text-neutral-500 font-semibold animate-pulse">Generating QR...</div>
-              <img id="upi-qr-image" src="" alt="QR Code" class="w-full h-full object-cover object-center scale-[2.35] hidden" />
+              <img id="upi-qr-image" src="" alt="QR Code" class="w-full h-full object-contain p-2 hidden" />
             </div>
             <p class="text-xs sm:text-sm font-semibold text-neutral-600">Pay with any UPI App</p>
             <div class="flex flex-col gap-2 pt-1">
@@ -1044,7 +1044,11 @@
 
       if (amountText) amountText.textContent = `Amount: ₹${total}`;
       if (badge) badge.textContent = "Awaiting Payment";
-      loader?.classList.remove("hidden");
+      if (idDisplay) idDisplay.textContent = "Generating Razorpay Dynamic QR...";
+      if (loader) {
+        loader.textContent = "Generating QR...";
+        loader.classList.remove("hidden");
+      }
       qrImg?.classList.add("hidden");
       retryBtn?.classList.add("hidden");
       simBtn?.classList.add("hidden");
@@ -1055,6 +1059,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             amount: total,
+            amountPaise: Math.round(total * 100),
             kioskId: getKioskId(),
             items: cart.map(c => {
               const p = products.find(x => x.id === c.id);
@@ -1063,28 +1068,73 @@
           })
         });
 
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        activePaymentQrId = data.qrId || data.id || null;
-
-        if (idDisplay) idDisplay.textContent = activePaymentQrId ? `QR ID: ${activePaymentQrId}` : "Scan QR to Pay";
-        if (qrImg && data.imageUrl) {
-          qrImg.src = data.imageUrl;
-          qrImg.classList.remove("hidden");
-          loader?.classList.add("hidden");
+        const rawText = await res.text();
+        let data = {};
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(`Invalid server response (${res.status})`);
         }
+
+        if (!res.ok) {
+          throw new Error(data.error || data.message || `HTTP ${res.status}`);
+        }
+
+        activePaymentQrId = data.qrId || data.qr_id || data.id || null;
+        const resolvedImgUrl =
+          data.imageUrl ||
+          data.image_url ||
+          data.qrUrl ||
+          data.qr_url ||
+          (data.upiString || data.upi_url
+            ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(data.upiString || data.upi_url)}`
+            : "");
+
+        if (!resolvedImgUrl) {
+          throw new Error("QR image URL missing in response");
+        }
+
+        if (idDisplay) {
+          idDisplay.textContent = activePaymentQrId ? `QR ID: ${activePaymentQrId}` : "Scan QR to Pay";
+        }
+
+        if (qrImg) {
+          // Razorpay hosted QR sheets contain header text; crop tightly only for razorpay.com images
+          if (resolvedImgUrl.includes("razorpay.com")) {
+            qrImg.className = "w-full h-full object-cover object-center scale-[2.35]";
+          } else {
+            qrImg.className = "w-full h-full object-contain p-2";
+          }
+
+          qrImg.onload = () => {
+            qrImg.classList.remove("hidden");
+            loader?.classList.add("hidden");
+          };
+          qrImg.onerror = () => {
+            loader?.classList.remove("hidden");
+            if (loader) loader.textContent = "Failed to load QR image";
+            retryBtn?.classList.remove("hidden");
+          };
+          qrImg.src = resolvedImgUrl;
+        }
+
         if (activePaymentQrId) {
           startPaymentWebhookPolling(activePaymentQrId);
         }
       } catch (err) {
-        // Fallback preview QR so kiosk testing works even offline or without backend
+        console.error("Razorpay QR Error:", err);
         const fallbackUpi = encodeURIComponent(`upi://pay?pa=vendupro@upi&pn=VenduPro&am=${total}&cu=INR`);
         if (qrImg) {
+          qrImg.className = "w-full h-full object-contain p-2";
+          qrImg.onload = () => {
+            qrImg.classList.remove("hidden");
+            loader?.classList.add("hidden");
+          };
           qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${fallbackUpi}`;
-          qrImg.classList.remove("hidden");
         }
-        loader?.classList.add("hidden");
-        if (idDisplay) idDisplay.textContent = "Demo / Offline UPI QR Mode";
+        if (idDisplay) {
+          idDisplay.textContent = `Fallback QR (${err.message || "Check Netlify Function"})`;
+        }
         simBtn?.classList.remove("hidden");
         retryBtn?.classList.remove("hidden");
       }
