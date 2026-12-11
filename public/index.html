@@ -1088,6 +1088,7 @@
           body: JSON.stringify({
             amount: total,
             currency: "INR",
+            mode: "live",
             items: cart
           })
         });
@@ -1100,9 +1101,14 @@
         const qrId = data.qrId || data.qr_id || data.id || "";
         const rawImgUrl = data.imageUrl || data.image_url || data.qr_url || "";
         const upiUrl = data.upiUrl || data.upi_url || "";
+        const isLiveMode = data.mode === "live" || data.live === true || (typeof qrId === "string" && qrId.startsWith("qr_") && !data.testMode);
 
         activePaymentQrId = qrId;
-        if (idDisplay) idDisplay.textContent = qrId ? `QR ID: ${qrId}` : "Razorpay Dynamic QR Ready";
+        if (idDisplay) {
+          idDisplay.textContent = qrId
+            ? `QR ID: ${qrId}${isLiveMode ? " • LIVE" : ""}`
+            : "Razorpay Dynamic QR Ready";
+        }
 
         let finalImageSrc = rawImgUrl;
         if (!finalImageSrc && upiUrl) {
