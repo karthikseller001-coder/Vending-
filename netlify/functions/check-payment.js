@@ -15,7 +15,9 @@ exports.handler = async (event) => {
 
   const qrId = event.queryStringParameters && event.queryStringParameters.qr_id;
 
-  if (!qrId) {
+
+
+if (!qrId) {
     return {
       statusCode: 400,
       body: JSON.stringify({ error: 'Missing qr_id parameter' }),
@@ -24,14 +26,19 @@ exports.handler = async (event) => {
 
   try {
     const qrCode = await razorpay.qrCode.fetch(qrId);
+    const isPaid = qrCode.status === 'paid' || qrCode.status === 'completed';
+
     return {
       statusCode: 200,
-      body: JSON.stringify(qrCode),
+      body: JSON.stringify({
+        ...qrCode,
+        paid: isPaid,
+      }),
     };
   } catch (error) {
     return {
       statusCode: 500,
-      body: JSON.stringify({ error: error.message }),
+      body: JSON.stringyfy({ error: error.message }),
     };
   }
 };
