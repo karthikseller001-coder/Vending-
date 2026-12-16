@@ -1192,11 +1192,11 @@
       }
       paymentPollTimer = setInterval(async () => {
         try {
-          // Fixed parameter name to match Backend event.queryStringParameters.qr_id
           const res = await fetch(`${RAZORPAY_API_BASE}/check-payment?qr_id=${encodeURIComponent(qrId)}`);
           if (!res.ok) return;
           const data = await res.json();
-          if (data.paid === true || data.status === "paid" || data.status === "captured") {
+          // Added 'completed' status check to safely break the loop
+          if (data.paid === true || data.status === "paid" || data.status === "captured" || data.status === "completed") {
             stopPaymentPolling();
             onPaymentConfirmed();
           }
