@@ -1,8 +1,9 @@
-const Razorpay = require('razorpay');
-
 exports.handler = async (event) => {
   if (event.httpMethod !== 'GET') {
-    return { statusCode: 405, body: 'Method Not Allowed' };
+    return {
+      statusCode: 405,
+      body: 'Method Not Allowed',
+    };
   }
 
   const razorpay = new Razorpay({
@@ -12,7 +13,7 @@ exports.handler = async (event) => {
 
   const qrId = event.queryStringParameters && event.queryStringParameters.qr_id;
 
-  if (!qrId) {
+if (!qrId) {
     return {
       statusCode: 400,
       body: JSON.stringify({ error: 'Missing qr_id parameter' }),
@@ -20,7 +21,7 @@ exports.handler = async (event) => {
   }
 
   try {
-    const qrCode = await razorpay.qrcode.fetch(qrId);
+    const qrCode = await razorpay.qrCode.fetch(qrId);
     return {
       statusCode: 200,
       body: JSON.stringify(qrCode),
