@@ -26,7 +26,7 @@ if (!qrId) {
 
   try {
     const qrCode = await razorpay.qrCode.fetch(qrId);
-    const isPaid = qrCode.status === 'paid' || qrCode.status === 'completed';
+    const isPaid = qrCode.status === 'closed' || qrCode.status === 'paid' || qrCode.close_reason === 'paid' ;
 
     return {
       statusCode: 200,
