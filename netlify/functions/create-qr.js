@@ -47,7 +47,11 @@ exports.handler = async (event) => {
     const qrCode = await razorpay.qrCode.create(options);
     return {
       statusCode: 200,
-      body: JSON.stringify(qrCode)
+      body: JSON.stringify({
+        ...qrCode,
+        qrId: qrCode.id,
+        imageUrl: qrCode.image_url
+      })
     };
   } catch (error) {
     console.error("QR Error:", error);
