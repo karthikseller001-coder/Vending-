@@ -1254,7 +1254,10 @@
       const cleanQrId = String(qrId || "").trim();
       if (!cleanQrId) return;
 
-      paymentPollTimer = setInterval(async () => {
+      let isHandlingConfirmedPayment = false;
+
+      const pollOnce = async () => {
+        if (isHandlingConfirmedPayment) return;
         try {
           const url = `${RAZORPAY_API_BASE}/check-payment?qrId=${encodeURIComponent(cleanQrId)}&qr_id=${encodeURIComponent(cleanQrId)}`;
           const res = await fetch(url);
@@ -1268,18 +1271,23 @@
           if (!res.ok) return;
           const data = await res.json();
           const isPaid =
-            data.paid === true ||
-            data.status === "paid" ||
-            (data.status === "closed" && data.close_reason === "paid");
+            data?.paid === true ||
+            String(data?.paid).toLowerCase() === "true" ||
+            data?.status === "paid" ||
+            (data?.status === "closed" && data?.close_reason === "paid");
 
-          if (isPaid) {
+          if (isPaid && !isHandlingConfirmedPayment) {
+            isHandlingConfirmedPayment = true;
             stopPaymentPolling();
             onPaymentConfirmed({ ...data, verified: true });
           }
         } catch (err) {
           console.warn("Payment polling error:", err);
         }
-      }, 2500);
+      };
+
+      pollOnce();
+      paymentPollTimer = setInterval(pollOnce, 2000);
     }
 
     function simulateWebhookPayment() {
