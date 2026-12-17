@@ -1770,46 +1770,7 @@
       }
     }
 
-    function setupConsoleAndDevToolsGuard() {
-      const noop = () => {};
-      try {
-        ["log", "warn", "info", "debug", "error", "table", "trace", "dir"].forEach((fn) => {
-          if (window.console && typeof window.console[fn] === "function") {
-            window.console[fn] = noop;
-          }
-        });
-      } catch {}
-
-      const overlay = document.createElement("div");
-      overlay.id = "devtools-guard-overlay";
-      overlay.className = "fixed inset-0 bg-neutral-950 text-white z-[9999] hidden flex-col items-center justify-center p-6 text-center";
-      overlay.innerHTML = `
-        <div class="max-w-sm space-y-3 bg-neutral-900 border border-neutral-800 rounded-3xl p-6 shadow-2xl">
-          <p class="font-display font-extrabold text-lg text-red-400">Console / Developer Tools Blocked</p>
-          <p class="text-xs text-neutral-300 leading-relaxed">For kiosk security, console access is restricted. Close Developer Tools to continue using VenduPro.</p>
-        </div>
-      `;
-      document.body.appendChild(overlay);
-
-      const checkDevToolsSize = () => {
-        const threshold = 160;
-        const widthDiff = (window.outerWidth || 0) - (window.innerWidth || 0) > threshold;
-        const heightDiff = (window.outerHeight || 0) - (window.innerHeight || 0) > threshold;
-        if (widthDiff || heightDiff) {
-          overlay.classList.remove("hidden");
-          overlay.classList.add("flex");
-        } else {
-          overlay.classList.add("hidden");
-          overlay.classList.remove("flex");
-        }
-      };
-
-      setInterval(checkDevToolsSize, 800);
-      window.addEventListener("resize", checkDevToolsSize);
-    }
-
     window.addEventListener("DOMContentLoaded", () => {
-      document.addEventListener("contextmenu", (e) => e.preventDefault());
       document.addEventListener("wheel", (e) => {
         if (e.ctrlKey || e.metaKey) e.preventDefault();
       }, { passive: false });
@@ -1825,15 +1786,10 @@
       }, { passive: false });
       document.addEventListener("keydown", (e) => {
         const key = (e.key || "").toUpperCase();
-        if (
-          e.key === "F12" ||
-          ((e.ctrlKey || e.metaKey) && e.shiftKey && ["I", "J", "C", "K"].includes(key)) ||
-          ((e.ctrlKey || e.metaKey) && ["U", "S", "+", "-", "=", "0"].includes(key))
-        ) {
+        if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0"].includes(key)) {
           e.preventDefault();
         }
       });
-      setupConsoleAndDevToolsGuard();
       setupPwaManifestAndWorker();
       loadState();
       applyBrandingAndSettings();
