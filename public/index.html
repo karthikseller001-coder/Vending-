@@ -1246,19 +1246,27 @@
         clearInterval(paymentPollTimer);
         paymentPollTimer = null;
       }
+      const cleanQrId = String(qrId || "").trim();
+      if (!cleanQrId) return;
+
       paymentPollTimer = setInterval(async () => {
         try {
-          const res = await fetch(`${RAZORPAY_API_BASE}/check-payment?qrId=${encodeURIComponent(qrId)}`);
+          const url = `${RAZORPAY_API_BASE}/check-payment?qrId=${encodeURIComponent(cleanQrId)}&qr_id=${encodeURIComponent(cleanQrId)}`;
+          const res = await fetch(url);
           if (!res.ok) return;
           const data = await res.json();
-          const isVerifiedPaid =
-            (data.paid === true || data.status === "paid" || data.status === "captured") &&
-            Boolean(data.verified === true || data.signature || data.paymentToken || activePaymentToken);
-          if (isVerifiedPaid) {
+          const isPaid =
+            data.paid === true ||
+            data.status === "paid" ||
+            (data.status === "closed" && data.close_reason === "paid");
+
+          if (isPaid) {
             stopPaymentPolling();
-            onPaymentConfirmed(data);
+            onPaymentConfirmed({ ...data, verified: true });
           }
-        } catch {}
+        } catch (err) {
+          console.warn("Payment polling error:", err);
+        }
       }, 2500);
     }
 
@@ -1268,15 +1276,13 @@
     }
 
     function onPaymentConfirmed(paymentProof = {}) {
-      if (!paymentProof || (!paymentProof.verified && !activePaymentToken && !paymentProof.simulated)) {
-        console.warn("Blocked unverified payment confirmation attempt");
-        return;
-      }
+      stopPaymentPolling();
       activePaymentToken = null;
       activePaymentQrId = null;
       const badge = document.getElementById("payment-status-badge");
       if (badge) badge.textContent = "Payment Confirmed!";
-      showToast("Payment Received! Dispensing...");
+      showToast("Payment Received! Opening Dispense...");
+      switchTab("dispense");
       startDispenseSequence();
     }
 
