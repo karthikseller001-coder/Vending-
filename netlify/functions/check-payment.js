@@ -13,11 +13,10 @@ exports.handler = async (event) => {
     key_secret: process.env.RAZORPAY_KEY_SECRET,
   });
 
-  const qrId = event.queryStringParameters && event.queryStringParameters.qr_id;
+  const params = event.queryStringParameters || {};
+  const qrId = (params.qrId || params.qr_id || '').trim();
 
-
-
-if (!qrId) {
+  if (!qrId) {
     return {
       statusCode: 400,
       body: JSON.stringify({ error: 'Missing qr_id parameter' }),
@@ -26,7 +25,10 @@ if (!qrId) {
 
   try {
     const qrCode = await razorpay.qrCode.fetch(qrId);
-    const isPaid = qrCode.status === 'closed' || qrCode.status === 'paid' || qrCode.close_reason === 'paid' ;
+    const isPaid =
+      qrCode.status === 'closed' ||
+      qrCode.status === 'paid' ||
+      qrCode.close_reason === 'paid';
 
     return {
       statusCode: 200,
@@ -38,7 +40,7 @@ if (!qrId) {
   } catch (error) {
     return {
       statusCode: 500,
-      body: JSON.stringyfy({ error: error.message }),
+      body: JSON.stringify({ error: error.message }),
     };
   }
 };
