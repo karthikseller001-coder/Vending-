@@ -60,15 +60,35 @@ exports.handler = async (event) => {
 
     const qrCode = await razorpay.qrCode.fetch(qrId);
 
+    // Check QR payments list as well in case status hasn't flipped to closed yet
+    let hasCapturedPayment = false;
+    try {
+      if (typeof razorpay.qrCode.fetchAllPayments === 'function') {
+        const paymentsRes = await razorpay.qrCode.fetchAllPayments(qrId);
+        const items = Array.isArray(paymentsRes?.items) ? paymentsRes.items : [];
+        hasCapturedPayment = items.some(
+          (p) =>
+            p?.status === 'captured' ||
+            p?.status === 'authorized' ||
+            Number(p?.amount || 0) > 0
+        );
+      }
+    } catch (paymentsErr) {
+      console.warn('[check-payment] fetchAllPayments fallback warning:', paymentsErr?.message || paymentsErr);
+    }
+
     const amountReceivedPaise = Number(
       qrCode?.payments_amount_received ?? qrCode?.payment_amount_received ?? 0
     );
+    const paymentsCountReceived = Number(qrCode?.payments_count_received ?? 0);
 
     const isPaid = Boolean(
       qrCode?.status === 'paid' ||
       qrCode?.status === 'closed' ||
       qrCode?.close_reason === 'paid' ||
-      amountReceivedPaise > 0
+      amountReceivedPaise > 0 ||
+      paymentsCountReceived > 0 ||
+      hasCapturedPayment
     );
 
     return {
