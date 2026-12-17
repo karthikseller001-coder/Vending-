@@ -1,46 +1,97 @@
 const Razorpay = require('razorpay');
 
+const JSON_HEADERS = {
+  'Content-Type': 'application/json',
+  'Cache-Control': 'no-store',
+};
+
+/**
+ * Netlify Serverless Function: Checks Razorpay QR code payment status.
+ * Accepts `qrId` or `qr_id` via GET query parameters.
+ */
 exports.handler = async (event) => {
   if (event.httpMethod !== 'GET') {
     return {
       statusCode: 405,
-      body: JSON.stringify({ error: 'Method Not Allowed' }),
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ error: 'Method Not Allowed', paid: false }),
     };
   }
 
-  const razorpay = new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID,
-    key_secret: process.env.RAZORPAY_KEY_SECRET,
-  });
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+  if (!keyId || !keySecret) {
+    return {
+      statusCode: 500,
+      headers: JSON_HEADERS,
+      body: JSON.stringify({
+        error: 'Razorpay API keys are missing in environment variables',
+        paid: false,
+      }),
+    };
+  }
 
   const params = event.queryStringParameters || {};
-  const qrId = (params.qrId || params.qr_id || '').trim();
+  const rawQrId = params.qrId || params.qr_id || '';
+  const qrId = String(rawQrId).trim();
 
   if (!qrId) {
     return {
       statusCode: 400,
-      body: JSON.stringify({ error: 'Missing qr_id parameter' }),
+      headers: JSON_HEADERS,
+      body: JSON.stringify({
+        error: 'Missing qrId / qr_id query parameter',
+        paid: false,
+      }),
     };
   }
 
   try {
+    const razorpay = new Razorpay({
+      key_id: keyId,
+      key_secret: keySecret,
+    });
+
     const qrCode = await razorpay.qrCode.fetch(qrId);
-    const isPaid =
-      qrCode.status === 'closed' ||
-      qrCode.status === 'paid' ||
-      qrCode.close_reason === 'paid';
+
+    const amountReceivedPaise = Number(
+      qrCode?.payments_amount_received ?? qrCode?.payment_amount_received ?? 0
+    );
+
+    const isPaid = Boolean(
+      qrCode?.status === 'paid' ||
+      qrCode?.status === 'closed' ||
+      qrCode?.close_reason === 'paid' ||
+      amountReceivedPaise > 0
+    );
 
     return {
       statusCode: 200,
+      headers: JSON_HEADERS,
       body: JSON.stringify({
         ...qrCode,
+        id: qrCode?.id || qrId,
+        qrId: qrCode?.id || qrId,
         paid: isPaid,
       }),
     };
   } catch (error) {
+    const message =
+      error?.error?.description ||
+      error?.description ||
+      error?.message ||
+      'Failed to fetch QR payment status';
+
+    const statusCode = Number.isInteger(error?.statusCode) ? error.statusCode : 500;
+
     return {
-      statusCode: 500,
-      body: JSON.stringify({ error: error.message }),
+      statusCode,
+      headers: JSON_HEADERS,
+      body: JSON.stringify({
+        error: message,
+        paid: false,
+      }),
     };
   }
 };
