@@ -36,12 +36,17 @@ exports.handler = async (event) => {
   const rawQrId = params.qrId || params.qr_id || '';
   const qrId = String(rawQrId).trim();
 
+  console.log('[check-payment] rawQueryString:', event.rawQueryString || '');
+  console.log('[check-payment] params:', JSON.stringify(params));
+  console.log('[check-payment] resolved qrId:', qrId || '<EMPTY>');
+
   if (!qrId) {
     return {
       statusCode: 400,
       headers: JSON_HEADERS,
       body: JSON.stringify({
         error: 'Missing qrId / qr_id query parameter',
+        receivedParams: params,
         paid: false,
       }),
     };
