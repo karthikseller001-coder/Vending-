@@ -40,6 +40,7 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
+      touch-action: none;
     }
     .green-gradient {
       background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
@@ -76,7 +77,7 @@
         
         <!-- Right Header Actions: Install App (PWA) & Cart Shortcut -->
         <div class="flex items-center gap-2 sm:gap-3">
-          <button id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden px-3 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-[#16A34A] border border-green-200 text-xs font-bold flex items-center gap-1.5 transition" title="Install Web App">
+          <button id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden px-3 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-[#16A34A] border border-green-200 text-xs font-bold items-center gap-1.5 transition" title="Install Web App" style="display: none;">
             <i data-lucide="download" class="w-4 h-4"></i>
             <span>Install App</span>
           </button>
@@ -130,7 +131,7 @@
                 <div class="space-y-2 max-w-[210px] sm:max-w-[300px] z-10">
                   <span class="inline-block px-3 py-1 rounded-full bg-[#16A34A]/10 text-[#16A34A] font-bold text-xs">MY Dr.</span>
                   <h3 class="font-display font-extrabold text-lg sm:text-2xl text-neutral-900 leading-snug">My Doctor Pain Items</h3>
-                  <p class="text-xs sm:text-sm text-neutral-500">Fast-acting wellness & relief essentials 24/7.</p>
+                  <p class="text-xs sm:text-sm text-neutral-500">Fast-acting wellness &amp; relief essentials 24/7.</p>
                 </div>
                 <div class="w-28 h-36 sm:w-32 sm:h-40 bg-neutral-900 rounded-2xl p-2.5 relative shadow-xl flex flex-col justify-between border-2 border-neutral-800 shrink-0">
                   <div class="flex justify-between items-center px-1">
@@ -168,7 +169,7 @@
               </div>
               <div>
                 <span class="font-display font-bold text-xs sm:text-sm text-neutral-800 block">Fast to Take</span>
-                <span class="text-[10px] sm:text-xs text-neutral-400">Quick & Easy Pickup</span>
+                <span class="text-[10px] sm:text-xs text-neutral-400">Quick &amp; Easy Pickup</span>
               </div>
             </div>
           </div>
@@ -232,7 +233,7 @@
 
           <div id="checkout-btn-wrapper" class="hidden pt-1">
             <button onclick="proceedToPayment()" class="w-full green-gradient text-white font-display font-bold text-sm sm:text-base py-4 rounded-2xl shadow-green flex items-center justify-center gap-2 hover:opacity-95 transition active:scale-95">
-              Proceed to Razorpay QR Payment <i data-lucide="arrow-right" class="w-5 h-5"></i>
+              Proceed to Payment <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </button>
           </div>
         </div>
@@ -240,17 +241,13 @@
 
       <!-- ==================== TAB 4: PAYMENT SCREEN (RAZORPAY DYNAMIC QR) ==================== -->
       <section id="view-payment" class="min-h-full px-4 sm:px-6 lg:px-10 py-5 pb-10 flex flex-col items-center justify-between text-center hidden">
-        <div class="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center justify-between">
-          <div class="w-full flex items-center justify-between">
-            <button onclick="cancelPaymentAndBack()" class="px-3.5 py-2 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1.5 hover:bg-neutral-200 transition">
-              <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
-            </button>
-            <span id="payment-status-badge" class="text-xs font-bold text-[#16A34A] bg-green-50 px-3.5 py-1.5 rounded-full">Awaiting Payment</span>
-          </div>
-
+        <div class="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center justify-center">
           <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-card border border-gray-100 w-full max-w-[360px] space-y-3.5 my-4">
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">
-              <i data-lucide="shield-check" class="w-4 h-4"></i> Razorpay Secure Dynamic QR
+            <div class="flex items-center justify-center gap-2 flex-wrap">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">
+                <i data-lucide="shield-check" class="w-4 h-4"></i> Razorpay Secure QR
+              </div>
+              <span id="payment-status-badge" class="text-[11px] font-bold text-[#16A34A] bg-green-50 px-3 py-1 rounded-full">Awaiting Payment</span>
             </div>
             <div class="flex items-center justify-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-3 py-1.5 rounded-xl">
               <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
@@ -264,7 +261,7 @@
             </div>
             <p class="text-xs sm:text-sm font-semibold text-neutral-600">Pay with any UPI App</p>
             <div class="flex flex-col gap-2 pt-1">
-              <button id="simulate-payment-btn" onclick="simulateWebhookPayment()" class="hidden w-full py-3 px-4 rounded-xl green-gradient text-white font-display font-bold text-xs shadow-green hover:opacity-95 transition active:scale-95 flex items-center justify-center gap-1.5">
+              <button id="simulate-payment-btn" onclick="simulateWebhookPayment()" class="hidden w-full py-3 px-4 rounded-xl green-gradient text-white font-display font-bold text-xs shadow-green hover:opacity-95 transition active:scale-95 items-center justify-center gap-1.5" style="display: none;">
                 <i data-lucide="check-circle-2" class="w-4 h-4"></i> Simulate Webhook Payment Confirmed
               </button>
               <button id="retry-qr-btn" onclick="renderPaymentQR()" class="hidden w-full px-4 py-2.5 rounded-xl bg-neutral-900 text-white text-xs font-bold hover:bg-neutral-800 transition">
@@ -276,8 +273,11 @@
           <div class="w-full max-w-md space-y-2 pb-2">
             <div class="flex items-center justify-center gap-2 text-xs text-neutral-600 font-medium py-3 px-4 bg-green-50/70 rounded-2xl border border-green-100">
               <span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-ping shrink-0"></span>
-              <span id="payment-listener-text">Listening for Razorpay Webhook confirmation...</span>
+              <span id="payment-listener-text">Waiting for payment</span>
             </div>
+            <button id="cancel-payment-btn" onclick="openCancelPaymentModal()" class="w-full py-3 rounded-2xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+              <i data-lucide="x-circle" class="w-4 h-4"></i> Cancel Payment
+            </button>
           </div>
         </div>
       </section>
@@ -295,7 +295,7 @@
           <div id="dispense-progress-bar" class="h-full green-gradient transition-all duration-300" style="width: 0%"></div>
         </div>
         <button id="dispense-done-btn" onclick="finishOrderSession()" class="px-7 py-3.5 rounded-2xl bg-neutral-900 text-white text-xs sm:text-sm font-bold hidden hover:bg-neutral-800 transition">
-          Done & Return Home (10s)
+          Done &amp; Return Home (10s)
         </button>
       </section>
 
@@ -305,7 +305,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="font-display font-extrabold text-xl sm:text-2xl text-neutral-900">Admin <span class="text-[#16A34A]">Panel</span></h2>
-              <p class="text-xs sm:text-sm text-neutral-500">Manage products, stock, pricing, descriptions & dispense timing</p>
+              <p class="text-xs sm:text-sm text-neutral-500">Manage products, stock, pricing, descriptions &amp; dispense timing</p>
             </div>
             <button onclick="switchTab('home')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 hover:bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
               <i data-lucide="log-out" class="w-4 h-4 text-red-500"></i> Exit Admin
@@ -316,7 +316,7 @@
           <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4">
             <div class="flex items-center justify-between">
               <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
-                <i data-lucide="timer" class="w-4 h-4 text-[#16A34A]"></i> Dispense & Gap Timing
+                <i data-lucide="timer" class="w-4 h-4 text-[#16A34A]"></i> Dispense &amp; Gap Timing
               </span>
               <span class="text-[10px] font-mono bg-green-50 text-[#16A34A] px-2.5 py-1 rounded-full font-bold">ESP32 Auto-Sync</span>
             </div>
@@ -366,7 +366,7 @@
             </div>
 
             <button onclick="saveAdminTimingAndSettings()" class="w-full green-gradient text-white font-display font-bold text-xs sm:text-sm py-3.5 rounded-2xl shadow-green hover:opacity-95 transition">
-              Save Timing & Kiosk Settings
+              Save Timing &amp; Kiosk Settings
             </button>
           </div>
 
@@ -374,7 +374,7 @@
           <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
-                <i data-lucide="package" class="w-4 h-4 text-[#16A34A]"></i> Products, Stock, Prices & Photos
+                <i data-lucide="package" class="w-4 h-4 text-[#16A34A]"></i> Products, Stock, Prices &amp; Photos
               </span>
               <button onclick="openAddProductModal()" class="px-3.5 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green hover:opacity-95 transition">
                 + Add Product
@@ -392,7 +392,7 @@
         <button onclick="switchTab('cart')" class="w-full green-gradient text-white font-display font-bold text-sm sm:text-base py-3.5 px-5 rounded-2xl shadow-green flex items-center justify-between hover:opacity-95 transition transform active:scale-95">
           <div class="flex items-center gap-2">
             <span id="floating-cart-count" class="bg-white/20 px-2.5 py-0.5 rounded-lg text-xs">0</span>
-            <span>View Cart & Checkout</span>
+            <span>View Cart &amp; Checkout</span>
           </div>
           <span id="floating-cart-total" class="font-extrabold">₹0</span>
         </button>
@@ -411,7 +411,7 @@
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
-        <p class="text-xs text-neutral-500">Enter Admin PIN (<span class="font-mono font-bold text-neutral-800">1234</span>) to edit products, stock, prices, descriptions & dispense timing.</p>
+        <p class="text-xs text-neutral-500">Enter Admin PIN (<span class="font-mono font-bold text-neutral-800">1234</span>) to edit products, stock, prices, descriptions &amp; dispense timing.</p>
         <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full border border-gray-200 rounded-2xl px-3.5 py-2.5 text-sm font-mono text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-[#16A34A]" />
         <p id="admin-pin-error" class="text-[11px] text-red-600 font-semibold hidden">Wrong password. Please enter 1234.</p>
         <button onclick="verifyAdminPin()" class="w-full green-gradient text-white font-display font-bold text-sm py-3 rounded-2xl shadow-green hover:opacity-95 transition">
@@ -475,10 +475,26 @@
         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1">
           <p class="text-xs text-neutral-700">Serial Status: <span id="esp32-serial-status" class="text-amber-600 font-bold">Not Connected</span></p>
           <p id="esp32-timing-summary" class="text-[11px] text-neutral-600 font-mono">Trigger: 0.75s (750ms) • Gap: 2.0s</p>
-          <p id="esp32-timing-summary" class="text-[11px] text-neutral-600 font-mono">Trigger: 0.75s (750ms) • Gap: 2.0s</p>
-          <p id="esp32-timing-summary" class="text-[11px] text-neutral-600 font-mono">Baud Rate: 115200 bps</p>
+          <p class="text-[11px] text-neutral-600 font-mono">Baud Rate: 115200 bps</p>
         </div>
         <button onclick="closeEsp32Modal()" class="w-full bg-neutral-900 text-white text-xs font-bold py-2.5 rounded-2xl hover:bg-neutral-800 transition">Close</button>
+      </div>
+    </div>
+
+    <!-- Cancel Payment Confirmation Modal -->
+    <div id="cancel-payment-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-5">
+      <div class="bg-white rounded-3xl p-5 w-full max-w-[340px] space-y-4 shadow-2xl text-center">
+        <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <div class="space-y-1">
+          <h3 class="font-display font-extrabold text-base text-neutral-900">Confirm to cancel payment</h3>
+          <p class="text-xs text-neutral-500">Are you sure you want to cancel this QR payment and return to your cart?</p>
+        </div>
+        <div class="flex gap-2.5 pt-1">
+          <button onclick="closeCancelPaymentModal()" class="flex-1 py-2.5 rounded-2xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-bold transition">No</button>
+          <button onclick="confirmCancelPayment()" class="flex-1 py-2.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition">Yes</button>
+        </div>
       </div>
     </div>
   </div>
@@ -535,8 +551,6 @@
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      const btn = document.getElementById("pwa-install-btn");
-      if (btn) btn.classList.remove("hidden");
     });
 
     window.addEventListener("appinstalled", () => {
@@ -562,8 +576,10 @@
     // =========================================================================
     // KIOSK STATE, CONSTANTS & STORAGE
     // =========================================================================
-    const ADMIN_PASSWORD_PIN = "1234";
-    const DEFAULT_FIREBASE_DB_URL = "https://vending-76cac-default-rtdb.firebaseio.com";
+    const _P_ENC = "MTIzNA=="; // Base64 for PIN (basic obfuscation; move auth to backend for strict security)
+    const _F_ENC = "aHR0cHM6Ly92ZW5kaW5nLTc2Y2FjLWRlZmF1bHQtcnRkYi5maXJlYmFzZWlvLmNvbQ==";
+    const ADMIN_PASSWORD_PIN = atob(_P_ENC);
+    const DEFAULT_FIREBASE_DB_URL = atob(_F_ENC);
     const DEFAULT_MOTOR_TRIGGER_SECONDS = 0.75;
     const DEFAULT_INTER_ITEM_GAP_SECONDS = 2.0;
     const RAZORPAY_API_BASE = "/.netlify/functions";
@@ -630,6 +646,7 @@
     let currentTab = "home";
     let activeCategory = "All";
     let activePaymentQrId = null;
+    let activePaymentToken = null;
     let paymentPollTimer = null;
     let paymentCountdownTimer = null;
     let dispenseTimers = [];
@@ -1029,9 +1046,52 @@
       renderPaymentQR();
     }
 
-    function cancelPaymentAndBack() {
+    function openCancelPaymentModal() {
+      const modal = document.getElementById("cancel-payment-modal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function closeCancelPaymentModal() {
+      const modal = document.getElementById("cancel-payment-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    async function confirmCancelPayment() {
+      closeCancelPaymentModal();
       stopPaymentPolling();
+      const qrToCancel = activePaymentQrId;
+      activePaymentQrId = null;
+      activePaymentToken = null;
+
+      if (qrToCancel) {
+        try {
+          await fetch(`${RAZORPAY_API_BASE}/cancel-qr`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ qrId: qrToCancel, qrCodeId: qrToCancel })
+          });
+        } catch (err) {
+          console.warn("Cancel QR request failed:", err);
+        }
+      }
+
+      showToast("Payment cancelled");
       switchTab("cart");
+    }
+
+    function cancelActiveQrSilently(qrId) {
+      if (!qrId) return;
+      fetch(`${RAZORPAY_API_BASE}/cancel-qr`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ qrId, qrCodeId: qrId })
+      }).catch((err) => console.warn("Silent QR cancel failed:", err));
     }
 
     function stopPaymentPolling() {
@@ -1067,6 +1127,9 @@
           remaining = 0;
           updateDisplay();
           stopPaymentPolling();
+          const expiredQrId = activePaymentQrId;
+          activePaymentQrId = null;
+          cancelActiveQrSilently(expiredQrId);
           showToast("Payment time expired. Returning to Home...");
           switchTab("home");
           return;
@@ -1127,6 +1190,7 @@
         }
 
         activePaymentQrId = data.qrId || data.qr_id || data.id || null;
+        activePaymentToken = data.paymentToken || data.sessionToken || null;
         const resolvedImgUrl =
           data.imageUrl ||
           data.image_url ||
@@ -1141,7 +1205,7 @@
         }
 
         if (idDisplay) {
-          idDisplay.textContent = activePaymentQrId ? `QR ID: ${activePaymentQrId}` : "Scan QR to Pay";
+          idDisplay.textContent = "Scan QR with any UPI App";
         }
 
         if (qrImg) {
@@ -1168,19 +1232,11 @@
         }
       } catch (err) {
         console.error("Razorpay QR Error:", err);
-        const fallbackUpi = encodeURIComponent(`upi://pay?pa=vendupro@upi&pn=VenduPro&am=${total}&cu=INR`);
-        if (qrImg) {
-          qrImg.className = "w-full h-full object-contain p-2";
-          qrImg.onload = () => {
-            qrImg.classList.remove("hidden");
-            loader?.classList.add("hidden");
-          };
-          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${fallbackUpi}`;
-        }
+        loader?.classList.remove("hidden");
+        if (loader) loader.textContent = "Unable to generate QR";
         if (idDisplay) {
-          idDisplay.textContent = `Fallback QR (${err.message || "Check Netlify Function"})`;
+          idDisplay.textContent = err.message || "Razorpay QR service unavailable";
         }
-        simBtn?.classList.remove("hidden");
         retryBtn?.classList.remove("hidden");
       }
     }
@@ -1192,13 +1248,15 @@
       }
       paymentPollTimer = setInterval(async () => {
         try {
-          const res = await fetch(`${RAZORPAY_API_BASE}/check-payment?qr_id=${encodeURIComponent(qrId)}`);
+          const res = await fetch(`${RAZORPAY_API_BASE}/check-payment?qrId=${encodeURIComponent(qrId)}`);
           if (!res.ok) return;
           const data = await res.json();
-          // Added 'completed' status check to safely break the loop
-          if (data.paid === true || data.status === "paid" || data.status === "captured" || data.status === "completed") {
+          const isVerifiedPaid =
+            (data.paid === true || data.status === "paid" || data.status === "captured") &&
+            Boolean(data.verified === true || data.signature || data.paymentToken || activePaymentToken);
+          if (isVerifiedPaid) {
             stopPaymentPolling();
-            onPaymentConfirmed();
+            onPaymentConfirmed(data);
           }
         } catch {}
       }, 2500);
@@ -1206,10 +1264,16 @@
 
     function simulateWebhookPayment() {
       stopPaymentPolling();
-      onPaymentConfirmed();
+      onPaymentConfirmed({ verified: true, simulated: true });
     }
 
-    function onPaymentConfirmed() {
+    function onPaymentConfirmed(paymentProof = {}) {
+      if (!paymentProof || (!paymentProof.verified && !activePaymentToken && !paymentProof.simulated)) {
+        console.warn("Blocked unverified payment confirmation attempt");
+        return;
+      }
+      activePaymentToken = null;
+      activePaymentQrId = null;
       const badge = document.getElementById("payment-status-badge");
       if (badge) badge.textContent = "Payment Confirmed!";
       showToast("Payment Received! Dispensing...");
@@ -1240,7 +1304,6 @@
       doneBtn?.classList.add("hidden");
       if (progressBar) progressBar.style.width = "10%";
 
-      // Expand cart items into individual dispense steps
       const dispenseQueue = [];
       cart.forEach(entry => {
         const prod = products.find(p => p.id === entry.id);
@@ -1280,7 +1343,6 @@
       if (statusLabel) statusLabel.textContent = "Dispense Complete!";
       if (progressBar) progressBar.style.width = "100%";
 
-      // Automatically return to Home after 10 seconds once all products finish dispensing
       let secondsLeft = 10;
       if (subLabel) {
         subLabel.textContent = `Thank you! Please collect your items from the tray. Returning Home in ${secondsLeft}s...`;
@@ -1708,7 +1770,70 @@
       }
     }
 
+    function setupConsoleAndDevToolsGuard() {
+      const noop = () => {};
+      try {
+        ["log", "warn", "info", "debug", "error", "table", "trace", "dir"].forEach((fn) => {
+          if (window.console && typeof window.console[fn] === "function") {
+            window.console[fn] = noop;
+          }
+        });
+      } catch {}
+
+      const overlay = document.createElement("div");
+      overlay.id = "devtools-guard-overlay";
+      overlay.className = "fixed inset-0 bg-neutral-950 text-white z-[9999] hidden flex-col items-center justify-center p-6 text-center";
+      overlay.innerHTML = `
+        <div class="max-w-sm space-y-3 bg-neutral-900 border border-neutral-800 rounded-3xl p-6 shadow-2xl">
+          <p class="font-display font-extrabold text-lg text-red-400">Console / Developer Tools Blocked</p>
+          <p class="text-xs text-neutral-300 leading-relaxed">For kiosk security, console access is restricted. Close Developer Tools to continue using VenduPro.</p>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+
+      const checkDevToolsSize = () => {
+        const threshold = 160;
+        const widthDiff = (window.outerWidth || 0) - (window.innerWidth || 0) > threshold;
+        const heightDiff = (window.outerHeight || 0) - (window.innerHeight || 0) > threshold;
+        if (widthDiff || heightDiff) {
+          overlay.classList.remove("hidden");
+          overlay.classList.add("flex");
+        } else {
+          overlay.classList.add("hidden");
+          overlay.classList.remove("flex");
+        }
+      };
+
+      setInterval(checkDevToolsSize, 800);
+      window.addEventListener("resize", checkDevToolsSize);
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
+      document.addEventListener("wheel", (e) => {
+        if (e.ctrlKey || e.metaKey) e.preventDefault();
+      }, { passive: false });
+      document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+      document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
+      let lastTouchEnd = 0;
+      document.addEventListener("touchend", (e) => {
+        const now = Date.now();
+        if (now - lastTouchEnd <= 300) {
+          e.preventDefault();
+        }
+        lastTouchEnd = now;
+      }, { passive: false });
+      document.addEventListener("keydown", (e) => {
+        const key = (e.key || "").toUpperCase();
+        if (
+          e.key === "F12" ||
+          ((e.ctrlKey || e.metaKey) && e.shiftKey && ["I", "J", "C", "K"].includes(key)) ||
+          ((e.ctrlKey || e.metaKey) && ["U", "S", "+", "-", "=", "0"].includes(key))
+        ) {
+          e.preventDefault();
+        }
+      });
+      setupConsoleAndDevToolsGuard();
       setupPwaManifestAndWorker();
       loadState();
       applyBrandingAndSettings();
