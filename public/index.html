@@ -951,9 +951,14 @@
         }
       });
       const taxRate = Number(settings.taxPercent ?? 5) / 100;
-      const tax = Math.round(subtotal * taxRate);
-      const total = subtotal + tax;
+      const tax = Math.round(subtotal * taxRate * 100) / 100;
+      const total = Math.round((subtotal + tax) * 100) / 100;
       return { subtotal, tax, total, totalCount };
+    }
+
+    function formatAmount(val) {
+      const num = Number(val);
+      return (Number.isFinite(num) ? num : 0).toFixed(2);
     }
 
     function updateCartUI() {
@@ -969,11 +974,11 @@
       const floatingCount = document.getElementById("floating-cart-count");
       const floatingTotal = document.getElementById("floating-cart-total");
 
-      if (floatingBar) {
+          if (floatingBar) {
         if (totalCount > 0 && currentTab === "menu") {
           floatingBar.classList.remove("hidden");
           if (floatingCount) floatingCount.textContent = `${totalCount} ${totalCount === 1 ? "Item" : "Items"}`;
-          if (floatingTotal) floatingTotal.textContent = `₹${total}`;
+          if (floatingTotal) floatingTotal.textContent = `₹${formatAmount(total)}`;
         } else {
           floatingBar.classList.add("hidden");
         }
@@ -1016,7 +1021,7 @@
               <div class="min-w-0">
                 <span class="text-[10px] font-mono font-bold text-[#16A34A]">${prod.slot}</span>
                 <h4 class="font-display font-bold text-xs sm:text-sm text-neutral-900 truncate">${prod.name}</h4>
-                <p class="text-xs font-bold text-neutral-600">₹${Number(prod.price || 0)} each</p>
+                <p class="text-xs font-bold text-neutral-600">₹${formatAmount(prod.price)} each</p>
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -1029,9 +1034,9 @@
       }).join("");
 
       const { subtotal, tax, total } = getCartTotals();
-      document.getElementById("cart-subtotal").textContent = `₹${subtotal}`;
-      document.getElementById("cart-tax").textContent = `₹${tax}`;
-      document.getElementById("cart-total").textContent = `₹${total}`;
+      document.getElementById("cart-subtotal").textContent = `₹${formatAmount(subtotal)}`;
+      document.getElementById("cart-tax").textContent = `₹${formatAmount(tax)}`;
+      document.getElementById("cart-total").textContent = `₹${formatAmount(total)}`;
     }
 
     // =========================================================================
@@ -1151,7 +1156,7 @@
       const retryBtn = document.getElementById("retry-qr-btn");
       const badge = document.getElementById("payment-status-badge");
 
-      if (amountText) amountText.textContent = `Amount: ₹${total}`;
+      if (amountText) amountText.textContent = `Amount: ₹${formatAmount(total)}`;
       if (badge) badge.textContent = "Awaiting Payment";
       if (idDisplay) idDisplay.textContent = "Generating Razorpay Dynamic QR...";
       if (loader) {
@@ -1253,6 +1258,13 @@
         try {
           const url = `${RAZORPAY_API_BASE}/check-payment?qrId=${encodeURIComponent(cleanQrId)}&qr_id=${encodeURIComponent(cleanQrId)}`;
           const res = await fetch(url);
+          if (res.status === 400) {
+            const errData = await res.json().catch(() => ({}));
+            console.warn("check-payment 400:", errData);
+            const listenerText = document.getElementById("payment-listener-text");
+            if (listenerText) listenerText.textContent = "Verifying QR reference...";
+            return;
+          }
           if (!res.ok) return;
           const data = await res.json();
           const isPaid =
@@ -1638,7 +1650,7 @@
                 </div>
                 <p class="text-[11px] text-neutral-500 line-clamp-2 mt-0.5">${item.description || ""}</p>
                 <div class="flex items-center gap-3 mt-1 text-[11px] font-bold">
-                  <span class="text-neutral-800">₹${Number(item.price || 0)}</span>
+                  <span class="text-neutral-800">₹${formatAmount(item.price)}</span>
                   <span class="text-[#16A34A]">Stock: ${Number(item.stock ?? 0)}</span>
                 </div>
               </div>
