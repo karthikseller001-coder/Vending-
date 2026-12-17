@@ -1,8 +1,9 @@
+const Razorpay = require("razorpay");
+
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ error: "Method Not Allowed" })
     };
   }
@@ -15,18 +16,16 @@ exports.handler = async (event) => {
       throw new Error("Razorpay API keys are missing");
     }
 
-    const { amount, items } = JSON.parse(event.body || "{}");
+    const { amount } = JSON.parse(event.body || "{}");
     const rupees = Number(amount);
 
     if (!Number.isFinite(rupees) || rupees <= 0) {
       return {
         statusCode: 400,
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ error: "Invalid payment amount" })
       };
     }
 
-    const amountInPaise = Math.round(rupees * 100);
     const razorpay = new Razorpay({
       key_id: keyId,
       key_secret: keySecret
@@ -37,7 +36,7 @@ exports.handler = async (event) => {
       name: "VenduPro Smart Kiosk",
       usage: "single_use",
       fixed_amount: true,
-      payment_amount: amountInPaise,
+      payment_amount: Math.round(rupees * 100),
       description: "Payment for Vending Items",
       close_by: Math.floor(Date.now() / 1000) + 180,
       notes: {
@@ -46,23 +45,15 @@ exports.handler = async (event) => {
     };
 
     const qrCode = await razorpay.qrCode.create(options);
-    console.log("QR CREATED:", qrCode.id);
-
     return {
       statusCode: 200,
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(qrCode)
     };
   } catch (error) {
-    console.error("RAZORPAY QR ERROR:", error);
-    const razorpayError = error?.error || {};
+    console.error("QR Error:", error);
     return {
       statusCode: 500,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        error: razorpayError.description || error?.message || "Unknown Razorpay Error",
-        code: razorpayError.code || null
-      })
+      body: JSON.stringify({ error: error.message || "Failed to create QR code" })
     };
   }
 };
