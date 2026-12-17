@@ -1260,7 +1260,7 @@
         if (isHandlingConfirmedPayment) return;
         try {
           const url = `${RAZORPAY_API_BASE}/check-payment?qrId=${encodeURIComponent(cleanQrId)}&qr_id=${encodeURIComponent(cleanQrId)}`;
-          const res = await fetch(url);
+          const res = await fetch(url, { cache: "no-store" });
           if (res.status === 400) {
             const errData = await res.json().catch(() => ({}));
             console.warn("check-payment 400:", errData);
@@ -1269,7 +1269,7 @@
             return;
           }
           if (!res.ok) return;
-          const data = await res.json();
+          const data = await res.json().catch(() => ({}));
           const isPaid =
             data?.paid === true ||
             String(data?.paid).toLowerCase() === "true" ||
@@ -1299,10 +1299,20 @@
       stopPaymentPolling();
       activePaymentToken = null;
       activePaymentQrId = null;
+
       const badge = document.getElementById("payment-status-badge");
       if (badge) badge.textContent = "Payment Confirmed!";
-      showToast("Payment Received! Opening Dispense...");
-      switchTab("dispense");
+
+      // Ensure dispense screen is explicitly visible even if switchTab has any state delay
+      ["home", "menu", "cart", "payment", "admin"].forEach(v => {
+        document.getElementById(`view-${v}`)?.classList.add("hidden");
+      });
+      const dispenseEl = document.getElementById("view-dispense");
+      if (dispenseEl) dispenseEl.classList.remove("hidden");
+      currentTab = "dispense";
+      updateCartUI();
+
+      showToast("Payment Received! Dispensing now...");
       startDispenseSequence();
     }
 
