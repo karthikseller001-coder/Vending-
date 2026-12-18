@@ -2,14 +2,21 @@ const Razorpay = require('razorpay');
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json',
-  'Cache-Control': 'no-store',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Cache-Control': 'no-store, no-cache, must-revalidate',
 };
 
-/**
- * Netlify Serverless Function: Checks Razorpay QR code payment status.
- * Accepts `qrId` or `qr_id` via GET query parameters.
- */
 exports.handler = async (event) => {
+  // Handle CORS preflight
+  if (event.httpMethod === 'OPTIONS') {
+    return {
+      statusCode: 200,
+      headers: JSON_HEADERS,
+      body: '',
+    };
+  }
+
   if (event.httpMethod !== 'GET') {
     return {
       statusCode: 405,
@@ -18,6 +25,7 @@ exports.handler = async (event) => {
     };
   }
 
+  // Validate Razorpay environment variables
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
@@ -26,95 +34,82 @@ exports.handler = async (event) => {
       statusCode: 500,
       headers: JSON_HEADERS,
       body: JSON.stringify({
-        error: 'Razorpay API keys are missing in environment variables',
+        error: 'Missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET in environment variables',
         paid: false,
       }),
     };
   }
 
+  // Accept either qrId or qr_id from the frontend
   const params = event.queryStringParameters || {};
-  const rawQrId = params.qrId || params.qr_id || '';
-  const qrId = String(rawQrId).trim();
-
-  console.log('[check-payment] rawQueryString:', event.rawQueryString || '');
-  console.log('[check-payment] params:', JSON.stringify(params));
-  console.log('[check-payment] resolved qrId:', qrId || '<EMPTY>');
+  const qrId = String(params.qrId || params.qr_id || '').trim();
 
   if (!qrId) {
     return {
       statusCode: 400,
       headers: JSON_HEADERS,
       body: JSON.stringify({
-        error: 'Missing qrId / qr_id query parameter',
-        receivedParams: params,
+        error: 'Missing qrId or qr_id query parameter',
         paid: false,
       }),
     };
   }
 
-  try {
-    const razorpay = new Razorpay({
-      key_id: keyId,
-      key_secret: keySecret,
-    });
+  const razorpay = new Razorpay({
+    key_id: keyId,
+    key_secret: keySecret,
+  });
 
+  try {
+    // 1. Fetch QR code details directly from Razorpay
     const qrCode = await razorpay.qrCode.fetch(qrId);
 
-    // Check QR payments list as well in case status hasn't flipped to closed yet
-    let hasCapturedPayment = false;
-    try {
-      if (typeof razorpay.qrCode.fetchAllPayments === 'function') {
-        const paymentsRes = await razorpay.qrCode.fetchAllPayments(qrId);
-        const items = Array.isArray(paymentsRes?.items) ? paymentsRes.items : [];
-        hasCapturedPayment = items.some(
-          (p) =>
-            p?.status === 'captured' ||
-            p?.status === 'authorized' ||
-            Number(p?.amount || 0) > 0
-        );
+    const status = String(qrCode.status || '').toLowerCase();
+    const closeReason = String(qrCode.close_reason || '').toLowerCase();
+    const amountReceived = Number(qrCode.payments_amount_received || 0);
+    const countReceived = Number(qrCode.payments_count_received || 0);
+
+    // 2. Determine if payment is confirmed
+    let isPaid =
+      status === 'paid' ||
+      (status === 'closed' && closeReason === 'paid') ||
+      amountReceived > 0 ||
+      countReceived > 0;
+
+    // 3. Fallback: check QR payments list if available and not yet marked paid
+    if (!isPaid && razorpay.qrCode && typeof razorpay.qrCode.fetchAllPayments === 'function') {
+      try {
+        const paymentsResp = await razorpay.qrCode.fetchAllPayments(qrId, { count: 10 });
+        const items = Array.isArray(paymentsResp?.items) ? paymentsResp.items : [];
+        if (items.some((p) => ['captured', 'authorized'].includes(String(p.status || '').toLowerCase()))) {
+          isPaid = true;
+        }
+      } catch (payErr) {
+        console.warn('fetchAllPayments fallback skipped:', payErr.message);
       }
-    } catch (paymentsErr) {
-      console.warn('[check-payment] fetchAllPayments fallback warning:', paymentsErr?.message || paymentsErr);
     }
 
-    const amountReceivedPaise = Number(
-      qrCode?.payments_amount_received ?? qrCode?.payment_amount_received ?? 0
-    );
-    const paymentsCountReceived = Number(qrCode?.payments_count_received ?? 0);
-
-    const isPaid = Boolean(
-      qrCode?.status === 'paid' ||
-      qrCode?.status === 'closed' ||
-      qrCode?.close_reason === 'paid' ||
-      amountReceivedPaise > 0 ||
-      paymentsCountReceived > 0 ||
-      hasCapturedPayment
-    );
-
+    // Always return HTTP 200 with clear paid boolean for index.html polling
     return {
       statusCode: 200,
       headers: JSON_HEADERS,
       body: JSON.stringify({
-        ...qrCode,
-        id: qrCode?.id || qrId,
-        qrId: qrCode?.id || qrId,
-        paid: isPaid,
+        id: qrCode.id,
+        status: qrCode.status,
+        close_reason: qrCode.close_reason || null,
+        payments_amount_received: amountReceived,
+        payments_count_received: countReceived,
+        paid: Boolean(isPaid),
       }),
     };
   } catch (error) {
-    const message =
-      error?.error?.description ||
-      error?.description ||
-      error?.message ||
-      'Failed to fetch QR payment status';
-
-    const statusCode = Number.isInteger(error?.statusCode) ? error.statusCode : 500;
-
+    const errMsg = error?.error?.description || error?.message || 'Failed to check payment status';
+    console.error('check-payment error:', errMsg);
     return {
-      statusCode,
+      statusCode: 500,
       headers: JSON_HEADERS,
       body: JSON.stringify({
-        error: message,
+        error: errMsg,
         paid: false,
       }),
     };
