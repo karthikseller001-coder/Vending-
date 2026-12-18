@@ -1274,7 +1274,8 @@
             data?.paid === true ||
             String(data?.paid).toLowerCase() === "true" ||
             data?.status === "paid" ||
-            (data?.status === "closed" && data?.close_reason === "paid");
+            (data?.status === "closed" && data?.close_reason === "paid") ||
+            Number(data?.payments_amount_received || 0) > 0;
 
           if (isPaid && !isHandlingConfirmedPayment) {
             isHandlingConfirmedPayment = true;
@@ -1303,7 +1304,10 @@
       const badge = document.getElementById("payment-status-badge");
       if (badge) badge.textContent = "Payment Confirmed!";
 
-      // Ensure dispense screen is explicitly visible even if switchTab has any state delay
+      const listenerText = document.getElementById("payment-listener-text");
+      if (listenerText) listenerText.textContent = "Payment confirmed! Starting dispense...";
+
+      // Force show dispense view immediately
       ["home", "menu", "cart", "payment", "admin"].forEach(v => {
         document.getElementById(`view-${v}`)?.classList.add("hidden");
       });
