@@ -65,7 +65,7 @@
     <!-- Top Sticky Header -->
     <header class="bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-10 py-3.5 border-b border-gray-100 shrink-0 z-30">
       <div class="w-full max-w-6xl mx-auto flex items-center justify-between">
-        <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('home')">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('home')" title="Home">
           <div class="w-9 h-9 sm:w-10 sm:h-10 green-gradient rounded-xl flex items-center justify-center text-white shadow-green">
             <i data-lucide="zap" class="w-5 h-5"></i>
           </div>
@@ -509,32 +509,74 @@
       try {
         const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16A34A"/><path d="M286 72L134 282h116l-24 158 152-210H262l24-158z" fill="#FFFFFF"/></svg>`;
         const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+
         const manifest = {
           name: "VenduPro Smart Vending Kiosk",
           short_name: "VenduPro",
+          description: "24/7 Smart IoT Vending Kiosk with UPI QR & Auto Dispense",
           start_url: window.location.href,
           display: "standalone",
+          orientation: "any",
           background_color: "#FFFFFF",
           theme_color: "#16A34A",
-          icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
+          icons: [
+            { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+            { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+          ]
         };
-        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-        const link = document.createElement("link");
-        link.rel = "manifest";
-        link.href = URL.createObjectURL(blob);
-        document.head.appendChild(link);
-      } catch {}
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const manifestLink = document.createElement("link");
+        manifestLink.rel = "manifest";
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+
+        if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+          const swCode = `
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (err) {
+        console.warn("PWA setup skipped:", err);
+      }
     }
 
-    function triggerPwaInstall() {
-      if (deferredInstallPrompt) deferredInstallPrompt.prompt();
-      else showToast("Browser menu -> Install App");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById("pwa-install-btn");
+      if (btn) btn.classList.add("hidden");
+      showToast("VenduPro App installed!");
+    });
+
+    async function triggerPwaInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === "accepted") {
+          deferredInstallPrompt = null;
+          document.getElementById("pwa-install-btn")?.classList.add("hidden");
+        }
+      } else {
+        showToast("Browser menu -> Install App / Add to Home Screen");
+      }
     }
 
     // =========================================================================
-    // CORE KIOSK STATE & STORAGE (KEEP YOUR PRICES/ITEMS IN FIREBASE/LOCALSTORAGE)
+    // KIOSK STATE, CONSTANTS & STORAGE
     // =========================================================================
-    const _P_ENC = "MTIzNA==";
+    const _P_ENC = "MTIzNA=="; // Base64 for PIN (basic obfuscation; move auth to backend for strict security)
     const _F_ENC = "aHR0cHM6Ly92ZW5kaW5nLTc2Y2FjLWRlZmF1bHQtcnRkYi5maXJlYmFzZWlvLmNvbQ==";
     const ADMIN_PASSWORD_PIN = atob(_P_ENC);
     const DEFAULT_FIREBASE_DB_URL = atob(_F_ENC);
@@ -548,10 +590,46 @@
     };
 
     const DEFAULT_PRODUCTS = [
-      { id: "p1", slot: "P1", name: "MY Dr. Pain Balm", price: 32, stock: 10, description: "Fast-acting herbal balm for headache & body pain.", category: "MY Dr.", image: "15989.jpg" },
-      { id: "p2", slot: "P2", name: "MY Dr. Pain Relief Spray", price: 75, stock: 8, description: "Instant cooling spray for muscle & joint sprains.", category: "MY Dr.", image: "15996.jpg" },
-      { id: "p3", slot: "P3", name: "MY Dr. Ortho Roll-On", price: 60, stock: 10, description: "Easy roll-on formula for neck, shoulder & back relief.", category: "MY Dr.", image: "15989.jpg" },
-      { id: "p4", slot: "P4", name: "MY Dr. Relief Patch", price: 45, stock: 12, description: "Long-lasting soothing patch for targeted pain relief.", category: "MY Dr.", image: "15996.jpg" }
+      {
+        id: "p1",
+        slot: "P1",
+        name: "MY Dr. Pain Balm",
+        price: 32,
+        stock: 10,
+        description: "Fast-acting herbal balm for headache & body pain.",
+        category: "MY Dr.",
+        image: "15989.jpg"
+      },
+      {
+        id: "p2",
+        slot: "P2",
+        name: "MY Dr. Pain Relief Spray",
+        price: 75,
+        stock: 8,
+        description: "Instant cooling spray for muscle & joint sprains.",
+        category: "MY Dr.",
+        image: "15996.jpg"
+      },
+      {
+        id: "p3",
+        slot: "P3",
+        name: "MY Dr. Ortho Roll-On",
+        price: 60,
+        stock: 10,
+        description: "Easy roll-on formula for neck, shoulder & back relief.",
+        category: "MY Dr.",
+        image: "15989.jpg"
+      },
+      {
+        id: "p4",
+        slot: "P4",
+        name: "MY Dr. Relief Patch",
+        price: 45,
+        stock: 12,
+        description: "Long-lasting soothing patch for targeted pain relief.",
+        category: "MY Dr.",
+        image: "15996.jpg"
+      }
     ];
 
     const DEFAULT_SETTINGS = {
@@ -567,47 +645,99 @@
     let cart = [];
     let currentTab = "home";
     let activeCategory = "All";
+    let activePaymentQrId = null;
+    let activePaymentToken = null;
+    let paymentPollTimer = null;
+    let paymentCountdownTimer = null;
+    let dispenseTimers = [];
+    let dispenseReturnInterval = null;
     let firebaseEventSource = null;
-    let serialPort = null, serialWriter = null;
 
-    function getKioskId() { return (new URLSearchParams(window.location.search).get("kiosk") || "default").trim(); }
-    function getFirebaseBaseUrl() { return (settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL || "").trim().replace(/\/+$/, ""); }
-    function getMotorTriggerSeconds() { const v = Number(settings.motorTriggerSeconds); return Number.isFinite(v) && v > 0 ? v : DEFAULT_MOTOR_TRIGGER_SECONDS; }
-    function getInterItemGapSeconds() { const v = Number(settings.interItemGapSeconds); return Number.isFinite(v) && v >= 0 ? v : DEFAULT_INTER_ITEM_GAP_SECONDS; }
-    function normalizeImageUrl(u) { const s = (u || "").trim(); const m = s.match(/drive\.google\.com\/file\/d\/([^/]+)/); return m ? `https://drive.google.com/uc?export=view&id=${m[1]}` : s; }
-    function getFallbackProductVisual(slot) { return `https://placehold.co/240x240/F0FDF4/16A34A?text=${encodeURIComponent(slot || "ITEM")}`; }
-    function formatAmount(v) { const n = Number(v); return (Number.isFinite(n) ? n : 0).toFixed(2); }
+    // Web Serial ESP32 state
+    let serialPort = null;
+    let serialWriter = null;
+
+    function getKioskId() {
+      const params = new URLSearchParams(window.location.search);
+      return (params.get("kiosk") || "default").trim();
+    }
+
+    function getFirebaseBaseUrl() {
+      const raw = (settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL || "").trim();
+      return raw ? raw.replace(/\/+$/, "") : "";
+    }
+
+    function getMotorTriggerSeconds() {
+      const val = Number(settings.motorTriggerSeconds);
+      return Number.isFinite(val) && val > 0 ? val : DEFAULT_MOTOR_TRIGGER_SECONDS;
+    }
+
+    function getInterItemGapSeconds() {
+      const val = Number(settings.interItemGapSeconds);
+      return Number.isFinite(val) && val >= 0 ? val : DEFAULT_INTER_ITEM_GAP_SECONDS;
+    }
+
+    function normalizeImageUrl(url) {
+      const clean = (url || "").trim();
+      if (!clean) return "";
+      const driveMatch = clean.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+      if (driveMatch && driveMatch[1]) {
+        return `https://drive.google.com/uc?export=view&id=${driveMatch[1]}`;
+      }
+      return clean;
+    }
+
+    function getFallbackProductVisual(slot, name) {
+      const label = encodeURIComponent(`${slot || "ITEM"}`);
+      return `https://placehold.co/240x240/F0FDF4/16A34A?text=${label}`;
+    }
 
     function loadState() {
       try {
-        const sp = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-        products = sp ? JSON.parse(sp) : [...DEFAULT_PRODUCTS];
+        const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+        products = savedProducts ? JSON.parse(savedProducts) : [...DEFAULT_PRODUCTS];
         if (!Array.isArray(products) || !products.length) products = [...DEFAULT_PRODUCTS];
-      } catch { products = [...DEFAULT_PRODUCTS]; }
+      } catch {
+        products = [...DEFAULT_PRODUCTS];
+      }
+
       try {
-        const ss = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-        settings = ss ? { ...DEFAULT_SETTINGS, ...JSON.parse(ss) } : { ...DEFAULT_SETTINGS };
-      } catch { settings = { ...DEFAULT_SETTINGS }; }
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        settings = savedSettings ? { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) } : { ...DEFAULT_SETTINGS };
+      } catch {
+        settings = { ...DEFAULT_SETTINGS };
+      }
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
         localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
-      } catch {}
+      } catch (e) {
+        console.warn("Storage save failed:", e);
+      }
     }
 
     function applyBrandingAndSettings() {
       const logoImg = document.getElementById("home-brand-logo");
       const svgLogo = document.getElementById("mydr-svg-logo");
       const logoSrc = normalizeImageUrl(settings.logoUrl);
+
       if (logoImg && logoSrc) {
         logoImg.src = logoSrc;
         logoImg.style.display = "block";
         if (svgLogo) svgLogo.classList.add("hidden");
       }
+
       const taxDisplay = document.getElementById("tax-percent-display");
       if (taxDisplay) taxDisplay.textContent = Number(settings.taxPercent ?? 5);
+
+      const timingSummary = document.getElementById("esp32-timing-summary");
+      if (timingSummary) {
+        const motorSec = getMotorTriggerSeconds();
+        const gapSec = getInterItemGapSeconds();
+        timingSummary.textContent = `Trigger: ${motorSec}s (${Math.round(motorSec * 1000)}ms) • Gap: ${gapSec}s`;
+      }
     }
 
     function showToast(msg) {
@@ -616,139 +746,734 @@
       toast.textContent = msg;
       toast.classList.remove("opacity-0");
       toast.classList.add("opacity-100");
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => { toast.classList.remove("opacity-100"); toast.classList.add("opacity-0"); }, 2400);
+      clearTimeout(toast._hideTimer);
+      toast._hideTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100");
+        toast.classList.add("opacity-0");
+      }, 2400);
     }
 
+    // =========================================================================
+    // TAB NAVIGATION
+    // =========================================================================
     function switchTab(tabName) {
       currentTab = tabName;
-      ["home", "menu", "cart", "payment", "dispense", "admin"].forEach(v => {
+      const views = ["home", "menu", "cart", "payment", "dispense", "admin"];
+      views.forEach(v => {
         const el = document.getElementById(`view-${v}`);
-        if (el) el.classList.toggle("hidden", v !== tabName);
+        if (el) {
+          if (v === tabName) el.classList.remove("hidden");
+          else el.classList.add("hidden");
+        }
       });
-      const main = document.getElementById("main-container");
-      if (main) main.scrollTop = 0;
-      if (tabName === "menu") renderMenu();
-      else if (tabName === "cart") renderCart();
-      else if (tabName === "admin") { populateAdminSettingsForm(); renderAdminProducts(); }
+
+      const mainContainer = document.getElementById("main-container");
+      if (mainContainer) mainContainer.scrollTop = 0;
+
+      if (tabName !== "payment") {
+        stopPaymentPolling();
+      }
+      if (tabName !== "dispense") {
+        clearDispenseTimers();
+      }
+
+      if (tabName === "menu") {
+        renderMenu();
+      } else if (tabName === "cart") {
+        renderCart();
+      } else if (tabName === "admin") {
+        populateAdminSettingsForm();
+        renderAdminProducts();
+      }
+
       updateCartUI();
       if (window.lucide) lucide.createIcons();
     }
 
-    function filterMenu() { renderMenu(); }
-    function selectCategory(cat) { activeCategory = cat; renderMenu(); }
-
-    function renderMenu() {
-      const grid = document.getElementById("products-grid");
-      if (!grid) return;
-      const q = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
-      const list = products.filter(p => {
-        const matchCat = activeCategory === "All" || p.category === activeCategory;
-        const matchQ = !q || (p.name || "").toLowerCase().includes(q) || (p.slot || "").toLowerCase().includes(q);
-        return matchCat && matchQ;
-      });
-      grid.innerHTML = list.map(item => {
-        const stock = Number(item.stock ?? 0);
-        const inCart = cart.find(c => c.id === item.id);
-        const qty = inCart ? inCart.qty : 0;
-        const fb = getFallbackProductVisual(item.slot);
-        const img = normalizeImageUrl(item.image) || fb;
-        return `
-          <div class="bg-white rounded-3xl p-3.5 sm:p-4 shadow-card border border-gray-100 flex flex-col justify-between gap-2.5 ${stock <= 0 ? "opacity-60" : ""}">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-green-50 text-[#16A34A]">${item.slot}</span>
-                <span class="text-[10px] text-neutral-400">${stock <= 0 ? "Out of stock" : `${stock} left`}</span>
-              </div>
-              <div class="w-full h-28 bg-neutral-50 rounded-2xl p-2 flex items-center justify-center">
-                <img src="${img}" alt="${item.name}" class="max-h-full max-w-full object-contain" onerror="this.onerror=null;this.src='${fb}'" />
-              </div>
-              <div>
-                <h3 class="font-display font-bold text-xs sm:text-sm text-neutral-900 line-clamp-1">${item.name}</h3>
-                <p class="text-[10px] text-neutral-500 line-clamp-2">${item.description || ""}</p>
-              </div>
-            </div>
-            <div class="pt-1.5 border-t border-gray-100 flex items-center justify-between">
-              <span class="font-display font-extrabold text-sm text-neutral-900">₹${Number(item.price || 0)}</span>
-              ${stock <= 0 ? `<button disabled class="px-3 py-1.5 rounded-xl bg-neutral-100 text-neutral-400 text-[11px] font-bold">Sold Out</button>` :
-                qty > 0 ? `<div class="flex items-center gap-1.5 bg-green-50 border border-green-200 rounded-xl px-1.5 py-1"><button onclick="updateCartQty('${item.id}',-1)" class="w-6 h-6 rounded-lg bg-white font-bold text-xs">-</button><span class="text-xs font-extrabold text-[#16A34A] px-1">${qty}</span><button onclick="updateCartQty('${item.id}',1)" class="w-6 h-6 rounded-lg green-gradient text-white font-bold text-xs">+</button></div>` :
-                `<button onclick="addToCart('${item.id}')" class="px-3.5 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green">+ Add</button>`}
-            </div>
-          </div>`;
+    // =========================================================================
+    // MENU & PRODUCT RENDERING
+    // =========================================================================
+    function renderCategoryPills() {
+      const container = document.getElementById("category-pills");
+      if (!container) return;
+      const categories = ["All", ...new Set(products.map(p => p.category).filter(Boolean))];
+      if (categories.length <= 2) {
+        container.classList.add("hidden");
+        return;
+      }
+      container.classList.remove("hidden");
+      container.innerHTML = categories.map(cat => {
+        const active = cat === activeCategory;
+        return `<button onclick="selectCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${active ? "green-gradient text-white shadow-green" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}">${cat}</button>`;
       }).join("");
     }
 
-    function addToCart(id) {
-      const p = products.find(x => x.id === id);
-      if (!p || Number(p.stock ?? 0) <= 0) return showToast("Out of stock");
-      const ex = cart.find(c => c.id === id);
-      if (ex) { if (ex.qty >= p.stock) return showToast("Max stock reached"); ex.qty += 1; }
-      else cart.push({ id, qty: 1 });
-      renderMenu(); updateCartUI(); showToast(`Added ${p.name}`);
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderMenu();
     }
 
-    function updateCartQty(id, delta) {
-      const idx = cart.findIndex(c => c.id === id);
+    function filterMenu() {
+      renderMenu();
+    }
+
+    function renderMenu() {
+      renderCategoryPills();
+      const grid = document.getElementById("products-grid");
+      if (!grid) return;
+
+      const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+      const filtered = products.filter(p => {
+        const matchCat = activeCategory === "All" || p.category === activeCategory;
+        const matchQuery = !query ||
+          (p.name || "").toLowerCase().includes(query) ||
+          (p.slot || "").toLowerCase().includes(query) ||
+          (p.description || "").toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-neutral-400 text-xs sm:text-sm">No products found matching your search.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const stock = Number(item.stock ?? 0);
+        const outOfStock = stock <= 0;
+        const inCart = cart.find(c => c.id === item.id);
+        const qtyInCart = inCart ? inCart.qty : 0;
+        const fallbackSrc = getFallbackProductVisual(item.slot, item.name);
+        const imgSrc = normalizeImageUrl(item.image) || fallbackSrc;
+
+        return `
+          <div class="bg-white rounded-3xl p-3.5 sm:p-4 shadow-card border border-gray-100 flex flex-col justify-between gap-2.5 ${outOfStock ? "opacity-60" : ""}">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-green-50 text-[#16A34A] border border-green-100">${item.slot}</span>
+                <span class="text-[10px] font-semibold ${outOfStock ? "text-red-500" : "text-neutral-400"}">${outOfStock ? "Out of stock" : `${stock} left`}</span>
+              </div>
+              <div class="w-full h-28 sm:h-32 bg-neutral-50 rounded-2xl p-2 flex items-center justify-center overflow-hidden">
+                <img src="${imgSrc}" alt="${item.name}" class="max-h-full max-w-full object-contain" onerror="this.onerror=null; this.src='${fallbackSrc}'" />
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-xs sm:text-sm text-neutral-900 line-clamp-1">${item.name}</h3>
+                <p class="text-[10px] sm:text-[11px] text-neutral-500 line-clamp-2 mt-0.5">${item.description || ""}</p>
+              </div>
+            </div>
+
+            <div class="pt-1.5 border-t border-gray-100 flex items-center justify-between gap-2">
+              <span class="font-display font-extrabold text-sm sm:text-base text-neutral-900">₹${Number(item.price || 0)}</span>
+              ${outOfStock ? `
+                <button disabled class="px-3 py-1.5 rounded-xl bg-neutral-100 text-neutral-400 text-[11px] font-bold cursor-not-allowed">Sold Out</button>
+              ` : qtyInCart > 0 ? `
+                <div class="flex items-center gap-1.5 bg-green-50 border border-green-200 rounded-xl px-1.5 py-1">
+                  <button onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white text-neutral-800 font-bold text-xs shadow-sm flex items-center justify-center">-</button>
+                  <span class="text-xs font-extrabold text-[#16A34A] min-w-[16px] text-center">${qtyInCart}</span>
+                  <button onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded-lg green-gradient text-white font-bold text-xs flex items-center justify-center">+</button>
+                </div>
+              ` : `
+                <button onclick="addToCart('${item.id}')" class="px-3.5 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green hover:opacity-95 transition active:scale-95">
+                  + Add
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // CART LOGIC
+    // =========================================================================
+    function addToCart(productId) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+      const stock = Number(prod.stock ?? 0);
+      if (stock <= 0) {
+        showToast("Item out of stock");
+        return;
+      }
+
+      const existing = cart.find(c => c.id === productId);
+      if (existing) {
+        if (existing.qty >= stock) {
+          showToast(`Only ${stock} available in ${prod.slot}`);
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        cart.push({ id: productId, qty: 1 });
+      }
+
+      renderMenu();
+      updateCartUI();
+      showToast(`Added ${prod.name}`);
+    }
+
+    function updateCartQty(productId, delta) {
+      const prod = products.find(p => p.id === productId);
+      const idx = cart.findIndex(c => c.id === productId);
       if (idx === -1) return;
-      const next = cart[idx].qty + delta;
-      if (next <= 0) cart.splice(idx, 1);
-      else cart[idx].qty = next;
-      renderMenu(); renderCart(); updateCartUI();
+
+      const nextQty = cart[idx].qty + delta;
+      if (nextQty <= 0) {
+        cart.splice(idx, 1);
+      } else {
+        const maxStock = prod ? Number(prod.stock ?? 0) : 99;
+        if (nextQty > maxStock) {
+          showToast(`Max stock ${maxStock} reached`);
+          return;
+        }
+        cart[idx].qty = nextQty;
+      }
+
+      renderMenu();
+      renderCart();
+      updateCartUI();
     }
 
-    function clearCart() { cart = []; renderMenu(); renderCart(); updateCartUI(); }
+    function clearCart() {
+      cart = [];
+      renderMenu();
+      renderCart();
+      updateCartUI();
+      showToast("Cart cleared");
+    }
 
     function getCartTotals() {
-      let subtotal = 0, totalCount = 0;
-      cart.forEach(e => { const p = products.find(x => x.id === e.id); if (p) { subtotal += Number(p.price || 0) * e.qty; totalCount += e.qty; } });
-      const tax = Math.round(subtotal * (Number(settings.taxPercent ?? 5) / 100) * 100) / 100;
-      return { subtotal, tax, total: Math.round((subtotal + tax) * 100) / 100, totalCount };
+      let subtotal = 0;
+      let totalCount = 0;
+      cart.forEach(entry => {
+        const prod = products.find(p => p.id === entry.id);
+        if (prod) {
+          subtotal += Number(prod.price || 0) * entry.qty;
+          totalCount += entry.qty;
+        }
+      });
+      const taxRate = Number(settings.taxPercent ?? 5) / 100;
+      const tax = Math.round(subtotal * taxRate * 100) / 100;
+      const total = Math.round((subtotal + tax) * 100) / 100;
+      return { subtotal, tax, total, totalCount };
+    }
+
+    function formatAmount(val) {
+      const num = Number(val);
+      return (Number.isFinite(num) ? num : 0).toFixed(2);
     }
 
     function updateCartUI() {
       const { total, totalCount } = getCartTotals();
       const badge = document.getElementById("cart-badge");
-      if (badge) { badge.textContent = totalCount; badge.classList.toggle("hidden", totalCount <= 0); }
-      const bar = document.getElementById("floating-cart-bar");
-      if (bar) {
-        bar.classList.toggle("hidden", !(totalCount > 0 && currentTab === "menu"));
-        const fc = document.getElementById("floating-cart-count");
-        const ft = document.getElementById("floating-cart-total");
-        if (fc) fc.textContent = `${totalCount} ${totalCount === 1 ? "Item" : "Items"}`;
-        if (ft) ft.textContent = `₹${formatAmount(total)}`;
+      if (badge) {
+        badge.textContent = totalCount;
+        if (totalCount > 0) badge.classList.remove("hidden");
+        else badge.classList.add("hidden");
+      }
+
+      const floatingBar = document.getElementById("floating-cart-bar");
+      const floatingCount = document.getElementById("floating-cart-count");
+      const floatingTotal = document.getElementById("floating-cart-total");
+
+          if (floatingBar) {
+        if (totalCount > 0 && currentTab === "menu") {
+          floatingBar.classList.remove("hidden");
+          if (floatingCount) floatingCount.textContent = `${totalCount} ${totalCount === 1 ? "Item" : "Items"}`;
+          if (floatingTotal) floatingTotal.textContent = `₹${formatAmount(total)}`;
+        } else {
+          floatingBar.classList.add("hidden");
+        }
       }
     }
 
     function renderCart() {
       const container = document.getElementById("cart-items-container");
-      const summary = document.getElementById("cart-summary-card");
-      const checkout = document.getElementById("checkout-btn-wrapper");
+      const summaryCard = document.getElementById("cart-summary-card");
+      const checkoutWrap = document.getElementById("checkout-btn-wrapper");
       const clearBtn = document.getElementById("clear-cart-btn");
       if (!container) return;
+
       if (!cart.length) {
-        container.innerHTML = `<div class="text-center py-14 bg-neutral-50 rounded-3xl text-xs text-neutral-500">Your cart is empty.</div>`;
-        summary?.classList.add("hidden"); checkout?.classList.add("hidden"); clearBtn?.classList.add("hidden");
+        container.innerHTML = `
+          <div class="text-center py-14 bg-neutral-50 rounded-3xl border border-gray-100 space-y-3">
+            <p class="text-xs sm:text-sm text-neutral-500 font-medium">Your cart is empty.</p>
+            <button onclick="switchTab('menu')" class="px-5 py-2.5 rounded-xl green-gradient text-white text-xs font-bold shadow-green">Browse Menu</button>
+          </div>
+        `;
+        summaryCard?.classList.add("hidden");
+        checkoutWrap?.classList.add("hidden");
+        clearBtn?.classList.add("hidden");
         return;
       }
-      clearBtn?.classList.remove("hidden"); summary?.classList.remove("hidden"); checkout?.classList.remove("hidden");
-      container.innerHTML = cart.map(e => {
-        const p = products.find(x => x.id === e.id);
-        if (!p) return "";
-        return `<div class="bg-white rounded-2xl p-3.5 shadow-card border border-gray-100 flex items-center justify-between gap-3"><div><span class="text-[10px] font-mono font-bold text-[#16A34A]">${p.slot}</span><h4 class="font-display font-bold text-xs text-neutral-900">${p.name}</h4><p class="text-xs text-neutral-500">₹${formatAmount(p.price)} each</p></div><div class="flex items-center gap-2"><button onclick="updateCartQty('${p.id}',-1)" class="w-8 h-8 rounded-xl bg-neutral-100 font-bold">-</button><span class="font-bold text-sm">${e.qty}</span><button onclick="updateCartQty('${p.id}',1)" class="w-8 h-8 rounded-xl green-gradient text-white font-bold">+</button></div></div>`;
+
+      clearBtn?.classList.remove("hidden");
+      summaryCard?.classList.remove("hidden");
+      checkoutWrap?.classList.remove("hidden");
+
+      container.innerHTML = cart.map(entry => {
+        const prod = products.find(p => p.id === entry.id);
+        if (!prod) return "";
+        const fallbackSrc = getFallbackProductVisual(prod.slot, prod.name);
+        const imgSrc = normalizeImageUrl(prod.image) || fallbackSrc;
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-card border border-gray-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${imgSrc}" alt="${prod.name}" class="w-14 h-14 rounded-xl object-contain bg-neutral-50 p-1 shrink-0" onerror="this.onerror=null; this.src='${fallbackSrc}'" />
+              <div class="min-w-0">
+                <span class="text-[10px] font-mono font-bold text-[#16A34A]">${prod.slot}</span>
+                <h4 class="font-display font-bold text-xs sm:text-sm text-neutral-900 truncate">${prod.name}</h4>
+                <p class="text-xs font-bold text-neutral-600">₹${formatAmount(prod.price)} each</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="updateCartQty('${prod.id}', -1)" class="w-8 h-8 rounded-xl bg-neutral-100 hover:bg-neutral-200 font-bold text-sm">-</button>
+              <span class="font-display font-extrabold text-sm w-5 text-center">${entry.qty}</span>
+              <button onclick="updateCartQty('${prod.id}', 1)" class="w-8 h-8 rounded-xl green-gradient text-white font-bold text-sm">+</button>
+            </div>
+          </div>
+        `;
       }).join("");
+
       const { subtotal, tax, total } = getCartTotals();
       document.getElementById("cart-subtotal").textContent = `₹${formatAmount(subtotal)}`;
       document.getElementById("cart-tax").textContent = `₹${formatAmount(tax)}`;
       document.getElementById("cart-total").textContent = `₹${formatAmount(total)}`;
     }
 
-    function proceedToPayment() { if (!cart.length) return showToast("Cart is empty"); switchTab("payment"); }
-    function openCancelPaymentModal() { const m = document.getElementById("cancel-payment-modal"); m?.classList.remove("hidden"); m?.classList.add("flex"); }
-    function closeCancelPaymentModal() { const m = document.getElementById("cancel-payment-modal"); m?.classList.add("hidden"); m?.classList.remove("flex"); }
-    function confirmCancelPayment() { closeCancelPaymentModal(); switchTab("cart"); }
-    function clearDispenseTimers() {}
-    async function connectSerialPort() { showToast("Connect via Admin"); }
-    async function disconnectSerialPort() {}
+    // =========================================================================
+    // PAYMENT (RAZORPAY DYNAMIC QR, 3-MINUTE COUNTDOWN & WEBHOOK POLLING)
+    // =========================================================================
+    function proceedToPayment() {
+      if (!cart.length) {
+        showToast("Your cart is empty");
+        return;
+      }
+      switchTab("payment");
+      renderPaymentQR();
+    }
+
+    function openCancelPaymentModal() {
+      const modal = document.getElementById("cancel-payment-modal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function closeCancelPaymentModal() {
+      const modal = document.getElementById("cancel-payment-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    async function confirmCancelPayment() {
+      closeCancelPaymentModal();
+      stopPaymentPolling();
+      const qrToCancel = activePaymentQrId;
+      activePaymentQrId = null;
+      activePaymentToken = null;
+
+      if (qrToCancel) {
+        try {
+          await fetch(`${RAZORPAY_API_BASE}/cancel-qr`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ qrId: qrToCancel, qrCodeId: qrToCancel })
+          });
+        } catch (err) {
+          console.warn("Cancel QR request failed:", err);
+        }
+      }
+
+      showToast("Payment cancelled");
+      switchTab("cart");
+    }
+
+    function cancelActiveQrSilently(qrId) {
+      if (!qrId) return;
+      fetch(`${RAZORPAY_API_BASE}/cancel-qr`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ qrId, qrCodeId: qrId })
+      }).catch((err) => console.warn("Silent QR cancel failed:", err));
+    }
+
+    function stopPaymentPolling() {
+      if (paymentPollTimer) {
+        clearInterval(paymentPollTimer);
+        paymentPollTimer = null;
+      }
+      if (paymentCountdownTimer) {
+        clearInterval(paymentCountdownTimer);
+        paymentCountdownTimer = null;
+      }
+    }
+
+    function startPaymentCountdown(durationSeconds = 180) {
+      if (paymentCountdownTimer) {
+        clearInterval(paymentCountdownTimer);
+        paymentCountdownTimer = null;
+      }
+      let remaining = durationSeconds;
+      const timerEl = document.getElementById("payment-countdown-timer");
+
+      const updateDisplay = () => {
+        if (!timerEl) return;
+        const mins = String(Math.floor(remaining / 60)).padStart(2, "0");
+        const secs = String(remaining % 60).padStart(2, "0");
+        timerEl.textContent = `${mins}:${secs}`;
+      };
+
+      updateDisplay();
+      paymentCountdownTimer = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          remaining = 0;
+          updateDisplay();
+          stopPaymentPolling();
+          const expiredQrId = activePaymentQrId;
+          activePaymentQrId = null;
+          cancelActiveQrSilently(expiredQrId);
+          showToast("Payment time expired. Returning to Home...");
+          switchTab("home");
+          return;
+        }
+        updateDisplay();
+      }, 1000);
+    }
+
+    async function renderPaymentQR() {
+      stopPaymentPolling();
+      startPaymentCountdown(180);
+
+      const { total } = getCartTotals();
+      const amountText = document.getElementById("qr-amount-text");
+      const idDisplay = document.getElementById("upi-id-display");
+      const loader = document.getElementById("qr-loader");
+      const qrImg = document.getElementById("upi-qr-image");
+      const simBtn = document.getElementById("simulate-payment-btn");
+      const retryBtn = document.getElementById("retry-qr-btn");
+      const badge = document.getElementById("payment-status-badge");
+
+      if (amountText) amountText.textContent = `Amount: ₹${formatAmount(total)}`;
+      if (badge) badge.textContent = "Awaiting Payment";
+      if (idDisplay) idDisplay.textContent = "Generating Razorpay Dynamic QR...";
+      if (loader) {
+        loader.textContent = "Generating QR...";
+        loader.classList.remove("hidden");
+      }
+      qrImg?.classList.add("hidden");
+      retryBtn?.classList.add("hidden");
+      simBtn?.classList.add("hidden");
+
+      try {
+        const res = await fetch(`${RAZORPAY_API_BASE}/create-qr`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount: total,
+            amountPaise: Math.round(total * 100),
+            kioskId: getKioskId(),
+            items: cart.map(c => {
+              const p = products.find(x => x.id === c.id);
+              return { slot: p?.slot, name: p?.name, qty: c.qty, price: p?.price };
+            })
+          })
+        });
+
+        const rawText = await res.text();
+        let data = {};
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(`Invalid server response (${res.status})`);
+        }
+
+        if (!res.ok) {
+          throw new Error(data.error || data.message || `HTTP ${res.status}`);
+        }
+
+        activePaymentQrId = data.qrId || data.qr_id || data.id || null;
+        activePaymentToken = data.paymentToken || data.sessionToken || null;
+        const resolvedImgUrl =
+          data.imageUrl ||
+          data.image_url ||
+          data.qrUrl ||
+          data.qr_url ||
+          (data.upiString || data.upi_url
+            ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(data.upiString || data.upi_url)}`
+            : "");
+
+        if (!resolvedImgUrl) {
+          throw new Error("QR image URL missing in response");
+        }
+
+        if (idDisplay) {
+          idDisplay.textContent = "Scan QR with any UPI App";
+        }
+
+        if (qrImg) {
+          if (resolvedImgUrl.includes("razorpay.com") || resolvedImgUrl.includes("rzp.io")) {
+            qrImg.className = "w-full h-full object-cover object-[50%_51.5%] scale-[1.65]";
+          } else {
+            qrImg.className = "w-full h-full object-contain p-2";
+          }
+
+          qrImg.onload = () => {
+            qrImg.classList.remove("hidden");
+            loader?.classList.add("hidden");
+          };
+          qrImg.onerror = () => {
+            loader?.classList.remove("hidden");
+            if (loader) loader.textContent = "Failed to load QR image";
+            retryBtn?.classList.remove("hidden");
+          };
+          qrImg.src = resolvedImgUrl;
+        }
+
+        if (activePaymentQrId) {
+          startPaymentWebhookPolling(activePaymentQrId);
+        }
+      } catch (err) {
+        console.error("Razorpay QR Error:", err);
+        loader?.classList.remove("hidden");
+        if (loader) loader.textContent = "Unable to generate QR";
+        if (idDisplay) {
+          idDisplay.textContent = err.message || "Razorpay QR service unavailable";
+        }
+        retryBtn?.classList.remove("hidden");
+      }
+    }
+
+    function startPaymentWebhookPolling(qrId) {
+      if (paymentPollTimer) {
+        clearInterval(paymentPollTimer);
+        paymentPollTimer = null;
+      }
+      const cleanQrId = String(qrId || "").trim();
+      if (!cleanQrId) return;
+
+      let isHandlingConfirmedPayment = false;
+
+      const pollOnce = async () => {
+        if (isHandlingConfirmedPayment) return;
+        try {
+          const url = `${RAZORPAY_API_BASE}/check-payment?qrId=${encodeURIComponent(cleanQrId)}&qr_id=${encodeURIComponent(cleanQrId)}`;
+          const res = await fetch(url, { cache: "no-store" });
+          if (res.status === 400) {
+            const errData = await res.json().catch(() => ({}));
+            console.warn("check-payment 400:", errData);
+            const listenerText = document.getElementById("payment-listener-text");
+            if (listenerText) listenerText.textContent = "Verifying QR reference...";
+            return;
+          }
+          if (!res.ok) return;
+          const data = await res.json().catch(() => ({}));
+          const isPaid =
+            data?.paid === true ||
+            String(data?.paid).toLowerCase() === "true" ||
+            data?.status === "paid" ||
+            (data?.status === "closed" && data?.close_reason === "paid") ||
+            Number(data?.payments_amount_received || 0) > 0;
+
+          if (isPaid && !isHandlingConfirmedPayment) {
+            isHandlingConfirmedPayment = true;
+            stopPaymentPolling();
+            onPaymentConfirmed({ ...data, verified: true });
+          }
+        } catch (err) {
+          console.warn("Payment polling error:", err);
+        }
+      };
+
+      pollOnce();
+      paymentPollTimer = setInterval(pollOnce, 2000);
+    }
+
+    function simulateWebhookPayment() {
+      stopPaymentPolling();
+      onPaymentConfirmed({ verified: true, simulated: true });
+    }
+
+    function onPaymentConfirmed(paymentProof = {}) {
+      stopPaymentPolling();
+      activePaymentToken = null;
+      activePaymentQrId = null;
+
+      const badge = document.getElementById("payment-status-badge");
+      if (badge) badge.textContent = "Payment Confirmed!";
+
+      const listenerText = document.getElementById("payment-listener-text");
+      if (listenerText) listenerText.textContent = "Payment confirmed! Starting dispense...";
+
+      // Force show dispense view immediately
+      ["home", "menu", "cart", "payment", "admin"].forEach(v => {
+        document.getElementById(`view-${v}`)?.classList.add("hidden");
+      });
+      const dispenseEl = document.getElementById("view-dispense");
+      if (dispenseEl) dispenseEl.classList.remove("hidden");
+      currentTab = "dispense";
+      updateCartUI();
+
+      showToast("Payment Received! Dispensing now...");
+      startDispenseSequence();
+    }
+
+    // =========================================================================
+    // DISPENSE SEQUENCE, 10s AUTO-RETURN & ESP32 SERIAL TRIGGER
+    // =========================================================================
+    function clearDispenseTimers() {
+      dispenseTimers.forEach(t => clearTimeout(t));
+      dispenseTimers = [];
+      if (dispenseReturnInterval) {
+        clearInterval(dispenseReturnInterval);
+        dispenseReturnInterval = null;
+      }
+    }
+
+    async function startDispenseSequence() {
+      clearDispenseTimers();
+      switchTab("dispense");
+
+      const statusLabel = document.getElementById("dispense-status-label");
+      const subLabel = document.getElementById("dispense-sub-label");
+      const progressBar = document.getElementById("dispense-progress-bar");
+      const doneBtn = document.getElementById("dispense-done-btn");
+
+      doneBtn?.classList.add("hidden");
+      if (progressBar) progressBar.style.width = "10%";
+
+      const dispenseQueue = [];
+      cart.forEach(entry => {
+        const prod = products.find(p => p.id === entry.id);
+        if (prod) {
+          for (let i = 0; i < entry.qty; i++) {
+            dispenseQueue.push(prod);
+          }
+          prod.stock = Math.max(0, Number(prod.stock ?? 0) - entry.qty);
+        }
+      });
+
+      const orderSnapshot = [...cart];
+      const orderTotals = getCartTotals();
+      cart = [];
+      saveState();
+      updateCartUI();
+      pushFirebaseConfig();
+      recordFirebaseOrder(orderSnapshot, orderTotals);
+
+      const motorMs = Math.round(getMotorTriggerSeconds() * 1000);
+      const gapMs = Math.round(getInterItemGapSeconds() * 1000);
+
+      for (let i = 0; i < dispenseQueue.length; i++) {
+        const item = dispenseQueue[i];
+        const pct = Math.round(((i + 0.5) / dispenseQueue.length) * 90);
+        if (statusLabel) statusLabel.textContent = `Dispensing ${item.name} (${item.slot})...`;
+        if (subLabel) subLabel.textContent = `Item ${i + 1} of ${dispenseQueue.length}`;
+        if (progressBar) progressBar.style.width = `${pct}%`;
+
+        await sendEsp32Command(`DISPENSE:${item.slot}:${motorMs}\n`);
+        await new Promise(r => {
+          const t = setTimeout(r, motorMs + (i < dispenseQueue.length - 1 ? gapMs : 300));
+          dispenseTimers.push(t);
+        });
+      }
+
+      if (statusLabel) statusLabel.textContent = "Dispense Complete!";
+      if (progressBar) progressBar.style.width = "100%";
+
+      let secondsLeft = 10;
+      if (subLabel) {
+        subLabel.textContent = `Thank you! Please collect your items from the tray. Returning Home in ${secondsLeft}s...`;
+      }
+      if (doneBtn) {
+        doneBtn.textContent = `Done & Return Home (${secondsLeft}s)`;
+        doneBtn.classList.remove("hidden");
+      }
+
+      dispenseReturnInterval = setInterval(() => {
+        secondsLeft -= 1;
+        if (secondsLeft <= 0) {
+          finishOrderSession();
+        } else {
+          if (subLabel) {
+            subLabel.textContent = `Thank you! Please collect your items from the tray. Returning Home in ${secondsLeft}s...`;
+          }
+          if (doneBtn) {
+            doneBtn.textContent = `Done & Return Home (${secondsLeft}s)`;
+          }
+        }
+      }, 1000);
+    }
+
+    async function connectSerialPort() {
+      if (!("serial" in navigator)) {
+        showToast("Web Serial not supported on this browser");
+        return;
+      }
+      try {
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate: 115200 });
+        serialWriter = serialPort.writable.getWriter();
+        updateSerialStatusUI(true);
+        showToast("ESP32 USB Serial Connected");
+      } catch (err) {
+        showToast("Serial connection cancelled");
+      }
+    }
+
+    async function disconnectSerialPort() {
+      try {
+        if (serialWriter) {
+          serialWriter.releaseLock();
+          serialWriter = null;
+        }
+        if (serialPort) {
+          await serialPort.close();
+          serialPort = null;
+        }
+      } catch {}
+      updateSerialStatusUI(false);
+      showToast("ESP32 Disconnected");
+    }
+
+    function updateSerialStatusUI(connected) {
+      const adminStatus = document.getElementById("admin-esp32-serial-status");
+      const modalStatus = document.getElementById("esp32-serial-status");
+      const connectBtn = document.getElementById("admin-esp32-connect-btn");
+      const disconnectBtn = document.getElementById("admin-esp32-disconnect-btn");
+
+      [adminStatus, modalStatus].forEach(el => {
+        if (!el) return;
+        el.textContent = connected ? "Connected" : "Not Connected";
+        el.className = connected ? "text-[#16A34A] font-bold" : "text-amber-600 font-bold";
+      });
+
+      if (connectBtn && disconnectBtn) {
+        if (connected) {
+          connectBtn.classList.add("hidden");
+          disconnectBtn.classList.remove("hidden");
+        } else {
+          connectBtn.classList.remove("hidden");
+          disconnectBtn.classList.add("hidden");
+        }
+      }
+    }
+
+    async function sendEsp32Command(cmd) {
+      if (!serialWriter) return;
+      try {
+        const encoder = new TextEncoder();
+        await serialWriter.write(encoder.encode(cmd));
+      } catch (err) {
+        console.warn("ESP32 write error:", err);
+      }
+    }
+
+    // =========================================================================
+    // FIREBASE REALTIME DATABASE SYNC (REST + SSE)
+    // =========================================================================
     async function pullFirebaseConfig(silent = false) {
       const base = getFirebaseBaseUrl();
       if (!base) return;
@@ -756,28 +1481,95 @@
         const res = await fetch(`${base}/kiosks/${getKioskId()}/kioskConfig.json`);
         if (!res.ok) return;
         const data = await res.json();
-        if (Array.isArray(data?.products) && data.products.length) products = data.products;
-        if (data?.settings) settings = { ...settings, ...data.settings };
-        saveState(); applyBrandingAndSettings(); renderMenu();
-        if (!silent) showToast("Synced");
-      } catch {}
+        if (!data) return;
+        if (Array.isArray(data.products) && data.products.length) {
+          products = data.products;
+        }
+        if (data.settings) {
+          settings = { ...settings, ...data.settings };
+        }
+        saveState();
+        applyBrandingAndSettings();
+        renderMenu();
+        if (currentTab === "admin") {
+          populateAdminSettingsForm();
+          renderAdminProducts();
+        }
+        if (!silent) showToast("Synced from Firebase");
+      } catch (err) {
+        console.warn("Firebase pull skipped:", err);
+      }
     }
+
     async function pushFirebaseConfig() {
       const base = getFirebaseBaseUrl();
       if (!base) return;
       try {
-        await fetch(`${base}/kiosks/${getKioskId()}/kioskConfig.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ products, settings, updatedAt: Date.now() }) });
+        await fetch(`${base}/kiosks/${getKioskId()}/kioskConfig.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            products,
+            settings,
+            updatedAt: Date.now()
+          })
+        });
+      } catch (err) {
+        console.warn("Firebase push failed:", err);
+      }
+    }
+
+    async function recordFirebaseOrder(orderItems, totals) {
+      const base = getFirebaseBaseUrl();
+      if (!base) return;
+      try {
+        await fetch(`${base}/kiosks/${getKioskId()}/orders.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: orderItems,
+            totals,
+            createdAt: Date.now()
+          })
+        });
       } catch {}
     }
-    function startFirebaseRealtimeListener() {}
+
+    function startFirebaseRealtimeListener() {
+      if (firebaseEventSource) {
+        firebaseEventSource.close();
+        firebaseEventSource = null;
+      }
+      const base = getFirebaseBaseUrl();
+      if (!base || typeof EventSource === "undefined") return;
+
+      try {
+        firebaseEventSource = new EventSource(`${base}/kiosks/${getKioskId()}/kioskConfig.json`);
+        const onSyncEvent = (e) => {
+          try {
+            const payload = JSON.parse(e.data);
+            if (!payload || !payload.data) return;
+            pullFirebaseConfig(true);
+          } catch {}
+        };
+        firebaseEventSource.addEventListener("put", onSyncEvent);
+        firebaseEventSource.addEventListener("patch", onSyncEvent);
+      } catch {}
+    }
 
     // =========================================================================
-    // ADMIN PANEL FUNCTIONS (Password: 1234 • URL Trigger: ?admin=1)
+    // ADMIN PANEL FUNCTIONS (Password: 1234 • 3-Tap Secret Trigger on Logo)
+    // =========================================================================
+    // ADMIN PANEL FUNCTIONS (Password: 1234 • URL ?admin=1 Trigger)
     // =========================================================================
     function checkAdminUrlTrigger() {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("admin") === "1") {
-        openAdminLockModal();
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("admin") === "1") {
+          setTimeout(() => openAdminLockModal(), 120);
+        }
+      } catch (err) {
+        console.warn("Admin URL check skipped:", err);
       }
     }
 
@@ -1038,9 +1830,9 @@
       renderMenu();
       updateCartUI();
       if (window.lucide) lucide.createIcons();
+      checkAdminUrlTrigger();
       pullFirebaseConfig(true);
       startFirebaseRealtimeListener();
-      checkAdminUrlTrigger();
     });
   </script>
 </body>
