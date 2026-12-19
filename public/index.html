@@ -79,8 +79,8 @@
         <div class="flex items-center gap-2 sm:gap-3">
           <button id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden px-3 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-[#16A34A] border border-green-200 text-xs font-bold items-center gap-1.5 transition" title="Install Web App" style="display: none;">
             <i data-lucide="download" class="w-4 h-4"></i>
-            <span>Install App</span>
-          </button>
+        <!-- Right Header Actions: Cart Shortcut -->
+        <div class="flex items-center gap-2 sm:gap-3">
           <button id="header-cart-btn" onclick="switchTab('cart')" class="relative p-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition" title="Cart">
             <i data-lucide="shopping-cart" class="w-5 h-5"></i>
             <span id="cart-badge" class="absolute -top-1 -right-1 bg-[#16A34A] text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm hidden">0</span>
@@ -502,20 +502,10 @@
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      const btn = document.getElementById("pwa-install-btn");
-      if (btn) {
-        btn.classList.add("hidden");
-        btn.style.display = "none";
-      }
     });
 
     window.addEventListener("appinstalled", () => {
       deferredInstallPrompt = null;
-      const btn = document.getElementById("pwa-install-btn");
-      if (btn) {
-        btn.classList.add("hidden");
-        btn.style.display = "none";
-      }
       showToast("VenduPro App installed!");
     });
 
@@ -525,11 +515,6 @@
         const { outcome } = await deferredInstallPrompt.userChoice;
         if (outcome === "accepted") {
           deferredInstallPrompt = null;
-          const btn = document.getElementById("pwa-install-btn");
-          if (btn) {
-            btn.classList.add("hidden");
-            btn.style.display = "none";
-          }
         }
       } else {
         showToast("Browser menu -> Install App / Add to Home Screen");
