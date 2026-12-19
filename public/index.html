@@ -203,14 +203,16 @@
       <!-- ==================== TAB 3: CART SCREEN ==================== -->
       <section id="view-cart" class="min-h-full px-4 sm:px-6 lg:px-10 py-5 pb-12 hidden">
         <div class="w-full max-w-3xl mx-auto space-y-4">
-          <div class="flex items-center justify-between">
+          <div class="space-y-3">
             <div>
               <h2 class="font-display font-extrabold text-xl sm:text-2xl text-neutral-900">Your <span class="text-[#16A34A]">Cart</span></h2>
               <p class="text-xs sm:text-sm text-neutral-500">Review items before payment</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <button onclick="switchTab('menu')" class="px-3.5 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
+              </button>
               <button id="clear-cart-btn" onclick="clearCart()" class="px-3.5 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition hidden">Clear</button>
-              <button onclick="switchTab('menu')" class="px-3.5 py-2 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold hover:bg-neutral-200 transition">Menu</button>
             </div>
           </div>
 
@@ -256,7 +258,7 @@
             <p id="qr-amount-text" class="font-display font-extrabold text-2xl sm:text-3xl text-neutral-900">Amount: ₹0</p>
             <p id="upi-id-display" class="text-[11px] font-mono text-neutral-500 break-words">Generating Razorpay Dynamic QR...</p>
             <div class="w-56 h-56 sm:w-64 sm:h-64 mx-auto bg-white rounded-2xl border-2 border-neutral-200 flex items-center justify-center relative overflow-hidden">
-              <div id="qr-loader" class="text-xs text-neutral-500 font-semibold animate-pulse">Generating QR...</div>
+              <div id="qr-loader" class="text-xs text-neutral-500 font-semibold animate-pulse px-4">Generating QR...</div>
               <img id="upi-qr-image" src="" alt="QR Code" class="w-full h-full object-contain p-2 hidden" />
             </div>
             <p class="text-xs sm:text-sm font-semibold text-neutral-600">Pay with any UPI App</p>
@@ -551,12 +553,20 @@
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
+      const btn = document.getElementById("pwa-install-btn");
+      if (btn) {
+        btn.classList.remove("hidden");
+        btn.style.display = "inline-flex";
+      }
     });
 
     window.addEventListener("appinstalled", () => {
       deferredInstallPrompt = null;
       const btn = document.getElementById("pwa-install-btn");
-      if (btn) btn.classList.add("hidden");
+      if (btn) {
+        btn.classList.add("hidden");
+        btn.style.display = "none";
+      }
       showToast("VenduPro App installed!");
     });
 
@@ -566,7 +576,11 @@
         const { outcome } = await deferredInstallPrompt.userChoice;
         if (outcome === "accepted") {
           deferredInstallPrompt = null;
-          document.getElementById("pwa-install-btn")?.classList.add("hidden");
+          const btn = document.getElementById("pwa-install-btn");
+          if (btn) {
+            btn.classList.add("hidden");
+            btn.style.display = "none";
+          }
         }
       } else {
         showToast("Browser menu -> Install App / Add to Home Screen");
@@ -769,6 +783,12 @@
 
       const mainContainer = document.getElementById("main-container");
       if (mainContainer) mainContainer.scrollTop = 0;
+
+      const headerCartBtn = document.getElementById("header-cart-btn");
+      if (headerCartBtn) {
+        if (tabName === "payment") headerCartBtn.classList.add("hidden");
+        else headerCartBtn.classList.remove("hidden");
+      }
 
       if (tabName !== "payment") {
         stopPaymentPolling();
@@ -974,7 +994,7 @@
       const floatingCount = document.getElementById("floating-cart-count");
       const floatingTotal = document.getElementById("floating-cart-total");
 
-          if (floatingBar) {
+      if (floatingBar) {
         if (totalCount > 0 && currentTab === "menu") {
           floatingBar.classList.remove("hidden");
           if (floatingCount) floatingCount.textContent = `${totalCount} ${totalCount === 1 ? "Item" : "Items"}`;
@@ -1165,7 +1185,10 @@
       }
       qrImg?.classList.add("hidden");
       retryBtn?.classList.add("hidden");
-      simBtn?.classList.add("hidden");
+      if (simBtn) {
+        simBtn.classList.add("hidden");
+        simBtn.style.display = "none";
+      }
 
       try {
         const res = await fetch(`${RAZORPAY_API_BASE}/create-qr`, {
@@ -1236,13 +1259,18 @@
           startPaymentWebhookPolling(activePaymentQrId);
         }
       } catch (err) {
-        console.error("Razorpay QR Error:", err);
+        console.warn("Razorpay QR Error (Preview Fallback Active):", err);
         loader?.classList.remove("hidden");
-        if (loader) loader.textContent = "Unable to generate QR";
+        if (loader) loader.textContent = "Live QR endpoint unavailable in standalone preview";
         if (idDisplay) {
           idDisplay.textContent = err.message || "Razorpay QR service unavailable";
         }
+        if (simBtn) {
+          simBtn.classList.add("hidden");
+          simBtn.style.display = "none";
+        }
         retryBtn?.classList.remove("hidden");
+        if (window.lucide) lucide.createIcons();
       }
     }
 
@@ -1373,7 +1401,7 @@
         if (subLabel) subLabel.textContent = `Item ${i + 1} of ${dispenseQueue.length}`;
         if (progressBar) progressBar.style.width = `${pct}%`;
 
-        await sendEsp32Command(`DISPENSE:${item.slot}:${motorMs}\n`);
+        await sendFirebaseDispenseCommand(item.slot, motorMs, gapMs, i + 1, dispenseQueue.length);
         await new Promise(r => {
           const t = setTimeout(r, motorMs + (i < dispenseQueue.length - 1 ? gapMs : 300));
           dispenseTimers.push(t);
@@ -1471,6 +1499,29 @@
       }
     }
 
+    async function sendFirebaseDispenseCommand(slot, motorMs, gapMs, index, total) {
+      const base = getFirebaseBaseUrl();
+      if (!base) return;
+      try {
+        await fetch(`${base}/kiosks/${getKioskId()}/dispenseCommand.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slot,
+            motorMs,
+            gapMs,
+            index,
+            total,
+            status: "pending",
+            command: `DISPENSE:${slot}:${motorMs}`,
+            updatedAt: Date.now()
+          })
+        });
+      } catch (err) {
+        console.warn("Firebase dispense command failed:", err);
+      }
+    }
+
     // =========================================================================
     // FIREBASE REALTIME DATABASE SYNC (REST + SSE)
     // =========================================================================
@@ -1557,8 +1608,6 @@
       } catch {}
     }
 
-    // =========================================================================
-    // ADMIN PANEL FUNCTIONS (Password: 1234 • 3-Tap Secret Trigger on Logo)
     // =========================================================================
     // ADMIN PANEL FUNCTIONS (Password: 1234 • URL ?admin=1 Trigger)
     // =========================================================================
