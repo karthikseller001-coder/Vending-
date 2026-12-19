@@ -353,64 +353,13 @@
             <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div>
-                  <span class="text-xs font-bold text-neutral-800 block">ESP32 USB Serial Port</span>
-                  <span class="text-[11px] font-mono text-neutral-600">Serial Status: <span id="admin-esp32-serial-status" class="text-amber-600 font-bold">Not Connected</span> • 115200 bps</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button id="admin-esp32-connect-btn" onclick="connectSerialPort()" class="px-4 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green hover:opacity-95 transition">
-                    Connect USB Serial
-                  </button>
-                  <button id="admin-esp32-disconnect-btn" onclick="disconnectSerialPort()" class="px-3.5 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold hidden hover:bg-red-100 transition">
-                    Disconnect
-                  </button>
-                </div>
-              </div>
+              <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Home Logo Photo URL</label>
+              <input id="admin-logo-url" type="text" placeholder="15985_2.jpg or https://..." class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
             </div>
-
-            <button onclick="saveAdminTimingAndSettings()" class="w-full green-gradient text-white font-display font-bold text-xs sm:text-sm py-3.5 rounded-2xl shadow-green hover:opacity-95 transition">
-              Save Timing &amp; Kiosk Settings
-            </button>
           </div>
 
-          <!-- Products, Stock, Prices & Descriptions -->
-          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
-                <i data-lucide="package" class="w-4 h-4 text-[#16A34A]"></i> Products, Stock, Prices &amp; Photos
-              </span>
-              <button onclick="openAddProductModal()" class="px-3.5 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green hover:opacity-95 transition">
-                + Add Product
-              </button>
-            </div>
-            <div id="admin-products-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- Floating Bottom Cart Bar -->
-    <div id="floating-cart-bar" class="px-4 sm:px-6 lg:px-10 py-3 bg-white/95 backdrop-blur-md border-t border-gray-100 shrink-0 z-30 hidden">
-      <div class="w-full max-w-6xl mx-auto">
-        <button onclick="switchTab('cart')" class="w-full green-gradient text-white font-display font-bold text-sm sm:text-base py-3.5 px-5 rounded-2xl shadow-green flex items-center justify-between hover:opacity-95 transition transform active:scale-95">
-          <div class="flex items-center gap-2">
-            <span id="floating-cart-count" class="bg-white/20 px-2.5 py-0.5 rounded-lg text-xs">0</span>
-            <span>View Cart &amp; Checkout</span>
-          </div>
-          <span id="floating-cart-total" class="font-extrabold">₹0</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-neutral-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 whitespace-nowrap"></div>
-
-    <!-- Admin PIN Lock Modal (Password: 1234) -->
-    <div id="admin-pin-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-5">
-      <div class="bg-white rounded-3xl p-5 w-full max-w-[340px] space-y-4 shadow-2xl">
-        <div class="flex items-center justify-between">
-          <h3 class="font-display font-extrabold text-base text-neutral-900">Admin Password</h3>
-          <button onclick="closeAdminPinModal()" class="p-1.5 rounded-xl bg-neutral-100 text-neutral-600 hover:bg-neutral-200">
-            <i data-lucide="x" class="w-4 h-4"></i>
+          <button onclick="saveAdminTimingAndSettings()" class="w-full green-gradient text-white font-display font-bold text-xs sm:text-sm py-3.5 rounded-2xl shadow-green hover:opacity-95 transition">
+            Save Timing &amp; Kiosk Settings
           </button>
         </div>
         <p class="text-xs text-neutral-500">Enter Admin PIN (<span class="font-mono font-bold text-neutral-800">1234</span>) to edit products, stock, prices, descriptions &amp; dispense timing.</p>
@@ -555,8 +504,8 @@
       deferredInstallPrompt = e;
       const btn = document.getElementById("pwa-install-btn");
       if (btn) {
-        btn.classList.remove("hidden");
-        btn.style.display = "inline-flex";
+        btn.classList.add("hidden");
+        btn.style.display = "none";
       }
     });
 
@@ -1663,13 +1612,11 @@
       const gapEl = document.getElementById("admin-gap-seconds");
       const taxEl = document.getElementById("admin-tax-percent");
       const logoEl = document.getElementById("admin-logo-url");
-      const fbEl = document.getElementById("admin-firebase-url");
 
       if (motorEl) motorEl.value = getMotorTriggerSeconds();
       if (gapEl) gapEl.value = getInterItemGapSeconds();
       if (taxEl) taxEl.value = Number(settings.taxPercent ?? 5);
       if (logoEl) logoEl.value = settings.logoUrl || "";
-      if (fbEl) fbEl.value = getFirebaseBaseUrl();
     }
 
     async function saveAdminTimingAndSettings() {
@@ -1677,13 +1624,11 @@
       const gapVal = parseFloat(document.getElementById("admin-gap-seconds")?.value);
       const taxVal = parseFloat(document.getElementById("admin-tax-percent")?.value);
       const logoVal = (document.getElementById("admin-logo-url")?.value || "").trim();
-      const fbVal = (document.getElementById("admin-firebase-url")?.value || "").trim();
 
       settings.motorTriggerSeconds = Number.isFinite(motorVal) && motorVal > 0 ? motorVal : DEFAULT_MOTOR_TRIGGER_SECONDS;
       settings.interItemGapSeconds = Number.isFinite(gapVal) && gapVal >= 0 ? gapVal : DEFAULT_INTER_ITEM_GAP_SECONDS;
       settings.taxPercent = Number.isFinite(taxVal) && taxVal >= 0 ? taxVal : 5;
       settings.logoUrl = normalizeImageUrl(logoVal) || DEFAULT_SETTINGS.logoUrl;
-      settings.firebaseDbUrl = fbVal ? fbVal.replace(/\/+$/, "") : "";
 
       saveState();
       applyBrandingAndSettings();
