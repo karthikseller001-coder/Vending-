@@ -1108,6 +1108,14 @@
 
         if (idDisplay) idDisplay.textContent = "Scan QR with any UPI App";
         if (qrImg) {
+          const isRazorpayPoster =
+            resolvedImgUrl.includes("razorpay.com") ||
+            resolvedImgUrl.includes("rzp.io") ||
+            resolvedImgUrl.includes("qr");
+          qrImg.className = isRazorpayPoster
+            ? "w-full h-full object-cover object-[50%_47%] scale-[2.45] transition-transform"
+            : "w-full h-full object-contain p-2";
+
           qrImg.onload = () => {
             qrImg.classList.remove("hidden");
             loader?.classList.add("hidden");
