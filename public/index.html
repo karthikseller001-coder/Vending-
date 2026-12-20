@@ -1185,7 +1185,13 @@
         if (prod) {
           for (let i = 0; i < entry.qty; i++) {
             slots.push(prod.slot);
-            batchItems.push({ slot: prod.slot, name: prod.name });
+            batchItems.push({
+              index: batchItems.length + 1,
+              slot: prod.slot,
+              name: prod.name,
+              price: Number(prod.price || 0),
+              status: "pending"
+            });
           }
           prod.stock = Math.max(0, Number(prod.stock ?? 0) - entry.qty);
         }
@@ -1199,13 +1205,27 @@
       pushFirebaseConfig();
       recordFirebaseOrder(orderSnapshot, orderTotals);
 
-      if (statusLabel) statusLabel.textContent = `Dispensing: ${slots.join(", ")}`;
-      await sendFirebaseBatchDispenseCommand(slots, batchItems);
+      if (statusLabel) {
+        statusLabel.textContent = slots.length
+          ? `Sending bulk batch to Firebase: ${slots.join(", ")}`
+          : "Completing order...";
+      }
+
+      const sentToFirebase = await sendFirebaseBatchDispenseCommand(slots, batchItems, orderTotals);
+
       if (progressBar) progressBar.style.width = "100%";
-      if (statusLabel) statusLabel.textContent = "Dispense Complete!";
+      if (statusLabel) {
+        statusLabel.textContent = sentToFirebase
+          ? `Sent to Firebase (${slots.join(", ")}) — ESP32 Dispensing!`
+          : "Dispense Complete!";
+      }
 
       let secondsLeft = 10;
-      if (subLabel) subLabel.textContent = `Thank you! Returning Home in ${secondsLeft}s...`;
+      if (subLabel) {
+        subLabel.textContent = sentToFirebase
+          ? `Bulk command queued for ESP32. Returning Home in ${secondsLeft}s...`
+          : `Thank you! Returning Home in ${secondsLeft}s...`;
+      }
       if (doneBtn) {
         doneBtn.textContent = `Done & Return Home (${secondsLeft}s)`;
         doneBtn.classList.remove("hidden");
@@ -1215,30 +1235,55 @@
         secondsLeft -= 1;
         if (secondsLeft <= 0) finishOrderSession();
         else {
-          if (subLabel) subLabel.textContent = `Thank you! Returning Home in ${secondsLeft}s...`;
+          if (subLabel) {
+            subLabel.textContent = sentToFirebase
+              ? `Bulk command queued for ESP32. Returning Home in ${secondsLeft}s...`
+              : `Thank you! Returning Home in ${secondsLeft}s...`;
+          }
           if (doneBtn) doneBtn.textContent = `Done & Return Home (${secondsLeft}s)`;
         }
       }, 1000);
     }
 
-    async function sendFirebaseBatchDispenseCommand(slots, items) {
+    async function sendFirebaseBatchDispenseCommand(slots, items, totals = {}) {
       const base = getFirebaseBaseUrl();
-      if (!base) return;
+      if (!base || !slots.length) return false;
+      const kioskId = getKioskId();
+      const batchId = `batch_${Date.now()}`;
+      const payload = {
+        batchId,
+        kioskId,
+        slots,
+        items,
+        total: slots.length,
+        pendingCount: slots.length,
+        amount: Number(totals.total || 0),
+        command: `BATCH:${slots.join(",")}`,
+        status: "pending",
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+
       try {
-        await fetch(`${base}/kiosks/${getKioskId()}/dispenseCommand.json`, {
+        // Primary latest bulk queue node read by ESP32
+        const putRes = await fetch(`${base}/kiosks/${kioskId}/dispenseCommand.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            slots,
-            items,
-            total: slots.length,
-            command: `BATCH:${slots.join(",")}`,
-            status: "pending",
-            updatedAt: Date.now()
-          })
+          body: JSON.stringify(payload)
         });
+        if (!putRes.ok) return false;
+
+        // Also append to batch history so no bulk order is overwritten if ESP32 is busy
+        await fetch(`${base}/kiosks/${kioskId}/dispenseQueue/${batchId}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+
+        return true;
       } catch (err) {
         console.warn("Firebase batch dispense failed:", err);
+        return false;
       }
     }
 
