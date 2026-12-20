@@ -40,7 +40,7 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
-      touch-action: none;
+      touch-action: manipulation;
     }
     .green-gradient {
       background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
@@ -65,6 +65,7 @@
     <!-- Top Sticky Header -->
     <header class="bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-10 py-3.5 border-b border-gray-100 shrink-0 z-30">
       <div class="w-full max-w-6xl mx-auto flex items-center justify-between">
+        <!-- Brand Logo (Click to go Home) -->
         <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('home')" title="Home">
           <div class="w-9 h-9 sm:w-10 sm:h-10 green-gradient rounded-xl flex items-center justify-center text-white shadow-green">
             <i data-lucide="zap" class="w-5 h-5"></i>
@@ -77,8 +78,11 @@
         
         <!-- Right Header Actions: Install App (PWA) & Cart Shortcut -->
         <div class="flex items-center gap-2 sm:gap-3">
-          <button id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden px-3 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-[#16A34A] border border-green-200 text-xs font-bold items-center gap-1.5 transition" title="Install Web App" style="display: none;">
+          <button id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden px-3 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-[#16A34A] border border-green-200 text-xs font-bold items-center gap-1.5 transition" title="Install Web App">
             <i data-lucide="download" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Install App</span>
+          </button>
+          <button id="header-admin-btn" onclick="openAdminLockModal()" class="p-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-600 transition" title="Admin Panel (PIN: 1234)">
         <!-- Right Header Actions: Cart Shortcut -->
         <div class="flex items-center gap-2 sm:gap-3">
           <button id="header-cart-btn" onclick="switchTab('cart')" class="relative p-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition" title="Cart">
@@ -221,15 +225,15 @@
           <div id="cart-summary-card" class="bg-neutral-50 rounded-2xl p-4 sm:p-5 border border-gray-200 space-y-2.5 text-xs sm:text-sm hidden">
             <div class="flex justify-between text-neutral-600">
               <span>Subtotal</span>
-              <span id="cart-subtotal" class="font-bold text-neutral-900">₹0</span>
+              <span id="cart-subtotal" class="font-bold text-neutral-900">₹0.00</span>
             </div>
             <div class="flex justify-between text-neutral-600">
               <span>Tax (<span id="tax-percent-display">5</span>%)</span>
-              <span id="cart-tax" class="font-bold text-neutral-900">₹0</span>
+              <span id="cart-tax" class="font-bold text-neutral-900">₹0.00</span>
             </div>
             <div class="border-t border-gray-200 pt-2.5 flex justify-between text-base sm:text-lg font-display font-extrabold text-neutral-900">
               <span>Total Payable</span>
-              <span id="cart-total" class="text-[#16A34A]">₹0</span>
+              <span id="cart-total" class="text-[#16A34A]">₹0.00</span>
             </div>
           </div>
 
@@ -255,7 +259,7 @@
               <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
               <span>Complete your payment before <span id="payment-countdown-timer" class="font-mono font-extrabold text-amber-900">03:00</span></span>
             </div>
-            <p id="qr-amount-text" class="font-display font-extrabold text-2xl sm:text-3xl text-neutral-900">Amount: ₹0</p>
+            <p id="qr-amount-text" class="font-display font-extrabold text-2xl sm:text-3xl text-neutral-900">Amount: ₹0.00</p>
             <p id="upi-id-display" class="text-[11px] font-mono text-neutral-500 break-words">Generating Razorpay Dynamic QR...</p>
             <div class="w-56 h-56 sm:w-64 sm:h-64 mx-auto bg-white rounded-2xl border-2 border-neutral-200 flex items-center justify-center relative overflow-hidden">
               <div id="qr-loader" class="text-xs text-neutral-500 font-semibold animate-pulse px-4">Generating QR...</div>
@@ -263,9 +267,6 @@
             </div>
             <p class="text-xs sm:text-sm font-semibold text-neutral-600">Pay with any UPI App</p>
             <div class="flex flex-col gap-2 pt-1">
-              <button id="simulate-payment-btn" onclick="simulateWebhookPayment()" class="hidden w-full py-3 px-4 rounded-xl green-gradient text-white font-display font-bold text-xs shadow-green hover:opacity-95 transition active:scale-95 items-center justify-center gap-1.5" style="display: none;">
-                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Simulate Webhook Payment Confirmed
-              </button>
               <button id="retry-qr-btn" onclick="renderPaymentQR()" class="hidden w-full px-4 py-2.5 rounded-xl bg-neutral-900 text-white text-xs font-bold hover:bg-neutral-800 transition">
                 Retry Live Razorpay API
               </button>
@@ -304,36 +305,28 @@
       <!-- ==================== TAB 6: ADMIN PANEL SCREEN (PIN: 1234) ==================== -->
       <section id="view-admin" class="min-h-full px-4 sm:px-6 lg:px-10 py-6 pb-12 hidden bg-neutral-50/60">
         <div class="w-full max-w-6xl mx-auto space-y-5">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <h2 class="font-display font-extrabold text-xl sm:text-2xl text-neutral-900">Admin <span class="text-[#16A34A]">Panel</span></h2>
-              <p class="text-xs sm:text-sm text-neutral-500">Manage products, stock, pricing, descriptions &amp; dispense timing</p>
+              <p class="text-xs sm:text-sm text-neutral-500">Manage products, stock, pricing, descriptions &amp; kiosk settings</p>
             </div>
-            <button onclick="switchTab('home')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 hover:bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
-              <i data-lucide="log-out" class="w-4 h-4 text-red-500"></i> Exit Admin
-            </button>
+            <div class="flex items-center gap-2">
+              <button onclick="switchTab('home')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 hover:bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="log-out" class="w-4 h-4 text-red-500"></i> Exit Admin
+              </button>
+            </div>
           </div>
 
-          <!-- Motor Dispense & Gap Timing Settings -->
+          <!-- Kiosk Settings (Tax, Logo & Firebase) -->
           <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4">
             <div class="flex items-center justify-between">
               <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
-                <i data-lucide="timer" class="w-4 h-4 text-[#16A34A]"></i> Dispense &amp; Gap Timing
+                <i data-lucide="settings-2" class="w-4 h-4 text-[#16A34A]"></i> Kiosk Settings
               </span>
-              <span class="text-[10px] font-mono bg-green-50 text-[#16A34A] px-2.5 py-1 rounded-full font-bold">ESP32 Auto-Sync</span>
+              <span class="text-[10px] font-mono bg-green-50 text-[#16A34A] px-2.5 py-1 rounded-full font-bold">Firebase Sync</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              <div>
-                <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Per Product Motor Time (sec)</label>
-                <input id="admin-motor-seconds" type="number" min="0.1" max="30" step="0.05" placeholder="0.75" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-                <span class="text-[10px] text-neutral-400">How long motor runs for 1 product</span>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Gap Between Products (sec)</label>
-                <input id="admin-gap-seconds" type="number" min="0" max="60" step="0.1" placeholder="2.0" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-                <span class="text-[10px] text-neutral-400">Wait gap before dispensing next</span>
-              </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Tax Percentage (%)</label>
                 <input id="admin-tax-percent" type="number" min="0" max="100" step="0.5" placeholder="5" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
@@ -349,17 +342,56 @@
               <input id="admin-firebase-url" type="text" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
             </div>
 
-            <!-- ESP32 USB Serial Connection -->
-            <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div>
-              <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Home Logo Photo URL</label>
-              <input id="admin-logo-url" type="text" placeholder="15985_2.jpg or https://..." class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-            </div>
+            <button onclick="saveAdminTimingAndSettings()" class="w-full green-gradient text-white font-display font-bold text-xs sm:text-sm py-3.5 rounded-2xl shadow-green hover:opacity-95 transition">
+              Save Kiosk Settings
+            </button>
           </div>
 
-          <button onclick="saveAdminTimingAndSettings()" class="w-full green-gradient text-white font-display font-bold text-xs sm:text-sm py-3.5 rounded-2xl shadow-green hover:opacity-95 transition">
-            Save Timing &amp; Kiosk Settings
+          <!-- Product Management (CRUD) -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
+                <i data-lucide="package" class="w-4 h-4 text-[#16A34A]"></i> Product Inventory
+              </span>
+              <button onclick="openAddProductModal()" class="px-4 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green flex items-center gap-1.5 hover:opacity-95 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Product
+              </button>
+            </div>
+            <div id="admin-products-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating Cart Bar (Visible on Menu Screen when Cart has items) -->
+    <div id="floating-cart-bar" class="fixed bottom-4 left-4 right-4 z-40 max-w-xl mx-auto hidden">
+      <button onclick="switchTab('cart')" class="w-full green-gradient text-white rounded-2xl px-5 py-3.5 shadow-green flex items-center justify-between hover:opacity-95 transition active:scale-95">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+          </div>
+          <div class="text-left">
+            <span id="floating-cart-count" class="text-xs font-bold block leading-tight">0 Items</span>
+            <span id="floating-cart-total" class="font-display font-extrabold text-sm block leading-tight">₹0.00</span>
+          </div>
+        </div>
+        <span class="font-display font-bold text-xs sm:text-sm flex items-center gap-1">
+          View Cart <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </span>
+      </button>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] bg-neutral-900 text-white text-xs font-bold px-5 py-2.5 rounded-2xl shadow-xl pointer-events-none opacity-0 transition-opacity duration-300 whitespace-nowrap"></div>
+
+    <!-- Admin PIN Lock Modal -->
+    <div id="admin-pin-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-5">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 w-full max-w-[340px] space-y-4 shadow-2xl text-center">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-extrabold text-base text-neutral-900">Admin Access</h3>
+          <button onclick="closeAdminPinModal()" class="p-1.5 rounded-xl bg-neutral-100 text-neutral-600 hover:bg-neutral-200">
+            <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
         <p class="text-xs text-neutral-500">Enter Admin PIN (<span class="font-mono font-bold text-neutral-800">1234</span>) to edit products, stock, prices, descriptions &amp; dispense timing.</p>
@@ -411,24 +443,6 @@
           <button onclick="closeAdminProductModal()" class="flex-1 py-2.5 rounded-2xl bg-neutral-100 text-neutral-700 text-xs font-bold hover:bg-neutral-200 transition">Cancel</button>
           <button onclick="saveAdminProductModal()" class="flex-1 py-2.5 rounded-2xl green-gradient text-white font-display font-bold text-xs shadow-green">Save Product</button>
         </div>
-      </div>
-    </div>
-
-    <!-- ESP32 Status Modal -->
-    <div id="esp32-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-5">
-      <div class="bg-white rounded-3xl p-5 w-full max-w-[340px] space-y-3 shadow-2xl">
-        <div class="flex items-center justify-between">
-          <h3 class="font-display font-extrabold text-base text-neutral-900">ESP32 IoT Controller</h3>
-          <button onclick="closeEsp32Modal()" class="p-1.5 rounded-xl bg-neutral-100 text-neutral-600 hover:bg-neutral-200">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1">
-          <p class="text-xs text-neutral-700">Serial Status: <span id="esp32-serial-status" class="text-amber-600 font-bold">Not Connected</span></p>
-          <p id="esp32-timing-summary" class="text-[11px] text-neutral-600 font-mono">Trigger: 0.75s (750ms) • Gap: 2.0s</p>
-          <p class="text-[11px] text-neutral-600 font-mono">Baud Rate: 115200 bps</p>
-        </div>
-        <button onclick="closeEsp32Modal()" class="w-full bg-neutral-900 text-white text-xs font-bold py-2.5 rounded-2xl hover:bg-neutral-800 transition">Close</button>
       </div>
     </div>
 
@@ -524,12 +538,10 @@
     // =========================================================================
     // KIOSK STATE, CONSTANTS & STORAGE
     // =========================================================================
-    const _P_ENC = "MTIzNA=="; // Base64 for PIN (basic obfuscation; move auth to backend for strict security)
+    const _P_ENC = "MTIzNA==";
     const _F_ENC = "aHR0cHM6Ly92ZW5kaW5nLTc2Y2FjLWRlZmF1bHQtcnRkYi5maXJlYmFzZWlvLmNvbQ==";
     const ADMIN_PASSWORD_PIN = atob(_P_ENC);
     const DEFAULT_FIREBASE_DB_URL = atob(_F_ENC);
-    const DEFAULT_MOTOR_TRIGGER_SECONDS = 0.75;
-    const DEFAULT_INTER_ITEM_GAP_SECONDS = 2.0;
     const RAZORPAY_API_BASE = "/.netlify/functions";
 
     const STORAGE_KEYS = {
@@ -582,8 +594,6 @@
 
     const DEFAULT_SETTINGS = {
       taxPercent: 5,
-      motorTriggerSeconds: DEFAULT_MOTOR_TRIGGER_SECONDS,
-      interItemGapSeconds: DEFAULT_INTER_ITEM_GAP_SECONDS,
       logoUrl: "15985_2.jpg",
       firebaseDbUrl: DEFAULT_FIREBASE_DB_URL
     };
@@ -594,16 +604,11 @@
     let currentTab = "home";
     let activeCategory = "All";
     let activePaymentQrId = null;
-    let activePaymentToken = null;
     let paymentPollTimer = null;
     let paymentCountdownTimer = null;
     let dispenseTimers = [];
     let dispenseReturnInterval = null;
     let firebaseEventSource = null;
-
-    // Web Serial ESP32 state
-    let serialPort = null;
-    let serialWriter = null;
 
     function getKioskId() {
       const params = new URLSearchParams(window.location.search);
@@ -613,16 +618,6 @@
     function getFirebaseBaseUrl() {
       const raw = (settings.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL || "").trim();
       return raw ? raw.replace(/\/+$/, "") : "";
-    }
-
-    function getMotorTriggerSeconds() {
-      const val = Number(settings.motorTriggerSeconds);
-      return Number.isFinite(val) && val > 0 ? val : DEFAULT_MOTOR_TRIGGER_SECONDS;
-    }
-
-    function getInterItemGapSeconds() {
-      const val = Number(settings.interItemGapSeconds);
-      return Number.isFinite(val) && val >= 0 ? val : DEFAULT_INTER_ITEM_GAP_SECONDS;
     }
 
     function normalizeImageUrl(url) {
@@ -635,7 +630,7 @@
       return clean;
     }
 
-    function getFallbackProductVisual(slot, name) {
+    function getFallbackProductVisual(slot) {
       const label = encodeURIComponent(`${slot || "ITEM"}`);
       return `https://placehold.co/240x240/F0FDF4/16A34A?text=${label}`;
     }
@@ -648,7 +643,6 @@
       } catch {
         products = [...DEFAULT_PRODUCTS];
       }
-
       try {
         const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
         settings = savedSettings ? { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) } : { ...DEFAULT_SETTINGS };
@@ -679,13 +673,6 @@
 
       const taxDisplay = document.getElementById("tax-percent-display");
       if (taxDisplay) taxDisplay.textContent = Number(settings.taxPercent ?? 5);
-
-      const timingSummary = document.getElementById("esp32-timing-summary");
-      if (timingSummary) {
-        const motorSec = getMotorTriggerSeconds();
-        const gapSec = getInterItemGapSeconds();
-        timingSummary.textContent = `Trigger: ${motorSec}s (${Math.round(motorSec * 1000)}ms) • Gap: ${gapSec}s`;
-      }
     }
 
     function showToast(msg) {
@@ -724,18 +711,12 @@
         else headerCartBtn.classList.remove("hidden");
       }
 
-      if (tabName !== "payment") {
-        stopPaymentPolling();
-      }
-      if (tabName !== "dispense") {
-        clearDispenseTimers();
-      }
+      if (tabName !== "payment") stopPaymentPolling();
+      if (tabName !== "dispense") clearDispenseTimers();
 
-      if (tabName === "menu") {
-        renderMenu();
-      } else if (tabName === "cart") {
-        renderCart();
-      } else if (tabName === "admin") {
+      if (tabName === "menu") renderMenu();
+      else if (tabName === "cart") renderCart();
+      else if (tabName === "admin") {
         populateAdminSettingsForm();
         renderAdminProducts();
       }
@@ -796,7 +777,7 @@
         const outOfStock = stock <= 0;
         const inCart = cart.find(c => c.id === item.id);
         const qtyInCart = inCart ? inCart.qty : 0;
-        const fallbackSrc = getFallbackProductVisual(item.slot, item.name);
+        const fallbackSrc = getFallbackProductVisual(item.slot);
         const imgSrc = normalizeImageUrl(item.image) || fallbackSrc;
 
         return `
@@ -966,7 +947,7 @@
       container.innerHTML = cart.map(entry => {
         const prod = products.find(p => p.id === entry.id);
         if (!prod) return "";
-        const fallbackSrc = getFallbackProductVisual(prod.slot, prod.name);
+        const fallbackSrc = getFallbackProductVisual(prod.slot);
         const imgSrc = normalizeImageUrl(prod.image) || fallbackSrc;
         return `
           <div class="bg-white rounded-2xl p-3.5 shadow-card border border-gray-100 flex items-center justify-between gap-3">
@@ -994,7 +975,7 @@
     }
 
     // =========================================================================
-    // PAYMENT (RAZORPAY DYNAMIC QR, 3-MINUTE COUNTDOWN & WEBHOOK POLLING)
+    // PAYMENT (RAZORPAY DYNAMIC QR & POLLING)
     // =========================================================================
     function proceedToPayment() {
       if (!cart.length) {
@@ -1026,7 +1007,6 @@
       stopPaymentPolling();
       const qrToCancel = activePaymentQrId;
       activePaymentQrId = null;
-      activePaymentToken = null;
 
       if (qrToCancel) {
         try {
@@ -1042,15 +1022,6 @@
 
       showToast("Payment cancelled");
       switchTab("cart");
-    }
-
-    function cancelActiveQrSilently(qrId) {
-      if (!qrId) return;
-      fetch(`${RAZORPAY_API_BASE}/cancel-qr`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ qrId, qrCodeId: qrId })
-      }).catch((err) => console.warn("Silent QR cancel failed:", err));
     }
 
     function stopPaymentPolling() {
@@ -1071,24 +1042,18 @@
       }
       let remaining = durationSeconds;
       const timerEl = document.getElementById("payment-countdown-timer");
-
       const updateDisplay = () => {
         if (!timerEl) return;
         const mins = String(Math.floor(remaining / 60)).padStart(2, "0");
         const secs = String(remaining % 60).padStart(2, "0");
         timerEl.textContent = `${mins}:${secs}`;
       };
-
       updateDisplay();
       paymentCountdownTimer = setInterval(() => {
         remaining -= 1;
         if (remaining <= 0) {
-          remaining = 0;
-          updateDisplay();
           stopPaymentPolling();
-          const expiredQrId = activePaymentQrId;
           activePaymentQrId = null;
-          cancelActiveQrSilently(expiredQrId);
           showToast("Payment time expired. Returning to Home...");
           switchTab("home");
           return;
@@ -1106,7 +1071,6 @@
       const idDisplay = document.getElementById("upi-id-display");
       const loader = document.getElementById("qr-loader");
       const qrImg = document.getElementById("upi-qr-image");
-      const simBtn = document.getElementById("simulate-payment-btn");
       const retryBtn = document.getElementById("retry-qr-btn");
       const badge = document.getElementById("payment-status-badge");
 
@@ -1119,10 +1083,6 @@
       }
       qrImg?.classList.add("hidden");
       retryBtn?.classList.add("hidden");
-      if (simBtn) {
-        simBtn.classList.add("hidden");
-        simBtn.style.display = "none";
-      }
 
       try {
         const res = await fetch(`${RAZORPAY_API_BASE}/create-qr`, {
@@ -1139,44 +1099,15 @@
           })
         });
 
-        const rawText = await res.text();
-        let data = {};
-        try {
-          data = JSON.parse(rawText);
-        } catch {
-          throw new Error(`Invalid server response (${res.status})`);
-        }
-
-        if (!res.ok) {
-          throw new Error(data.error || data.message || `HTTP ${res.status}`);
-        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
         activePaymentQrId = data.qrId || data.qr_id || data.id || null;
-        activePaymentToken = data.paymentToken || data.sessionToken || null;
-        const resolvedImgUrl =
-          data.imageUrl ||
-          data.image_url ||
-          data.qrUrl ||
-          data.qr_url ||
-          (data.upiString || data.upi_url
-            ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(data.upiString || data.upi_url)}`
-            : "");
+        const resolvedImgUrl = data.imageUrl || data.image_url || data.qrUrl || data.qr_url || "";
+        if (!resolvedImgUrl) throw new Error("QR image URL missing");
 
-        if (!resolvedImgUrl) {
-          throw new Error("QR image URL missing in response");
-        }
-
-        if (idDisplay) {
-          idDisplay.textContent = "Scan QR with any UPI App";
-        }
-
+        if (idDisplay) idDisplay.textContent = "Scan QR with any UPI App";
         if (qrImg) {
-          if (resolvedImgUrl.includes("razorpay.com") || resolvedImgUrl.includes("rzp.io")) {
-            qrImg.className = "w-full h-full object-cover object-[50%_51.5%] scale-[1.65]";
-          } else {
-            qrImg.className = "w-full h-full object-contain p-2";
-          }
-
           qrImg.onload = () => {
             qrImg.classList.remove("hidden");
             loader?.classList.add("hidden");
@@ -1188,102 +1119,43 @@
           };
           qrImg.src = resolvedImgUrl;
         }
-
-        if (activePaymentQrId) {
-          startPaymentWebhookPolling(activePaymentQrId);
-        }
+        if (activePaymentQrId) startPaymentWebhookPolling(activePaymentQrId);
       } catch (err) {
-        console.warn("Razorpay QR Error (Preview Fallback Active):", err);
         loader?.classList.remove("hidden");
-        if (loader) loader.textContent = "Live QR endpoint unavailable in standalone preview";
-        if (idDisplay) {
-          idDisplay.textContent = err.message || "Razorpay QR service unavailable";
-        }
-        if (simBtn) {
-          simBtn.classList.add("hidden");
-          simBtn.style.display = "none";
-        }
+        if (loader) loader.textContent = "Payment service temporarily unavailable";
+        if (idDisplay) idDisplay.textContent = err.message || "Razorpay QR service unavailable";
         retryBtn?.classList.remove("hidden");
-        if (window.lucide) lucide.createIcons();
       }
     }
 
     function startPaymentWebhookPolling(qrId) {
-      if (paymentPollTimer) {
-        clearInterval(paymentPollTimer);
-        paymentPollTimer = null;
-      }
-      const cleanQrId = String(qrId || "").trim();
-      if (!cleanQrId) return;
-
-      let isHandlingConfirmedPayment = false;
-
-      const pollOnce = async () => {
-        if (isHandlingConfirmedPayment) return;
+      if (paymentPollTimer) clearInterval(paymentPollTimer);
+      let isHandlingConfirmed = false;
+      paymentPollTimer = setInterval(async () => {
+        if (isHandlingConfirmed) return;
         try {
-          const url = `${RAZORPAY_API_BASE}/check-payment?qrId=${encodeURIComponent(cleanQrId)}&qr_id=${encodeURIComponent(cleanQrId)}`;
-          const res = await fetch(url, { cache: "no-store" });
-          if (res.status === 400) {
-            const errData = await res.json().catch(() => ({}));
-            console.warn("check-payment 400:", errData);
-            const listenerText = document.getElementById("payment-listener-text");
-            if (listenerText) listenerText.textContent = "Verifying QR reference...";
-            return;
-          }
+          const res = await fetch(`${RAZORPAY_API_BASE}/check-payment?qrId=${encodeURIComponent(qrId)}`, { cache: "no-store" });
           if (!res.ok) return;
           const data = await res.json().catch(() => ({}));
-          const isPaid =
-            data?.paid === true ||
-            String(data?.paid).toLowerCase() === "true" ||
-            data?.status === "paid" ||
-            (data?.status === "closed" && data?.close_reason === "paid") ||
-            Number(data?.payments_amount_received || 0) > 0;
-
-          if (isPaid && !isHandlingConfirmedPayment) {
-            isHandlingConfirmedPayment = true;
+          const isPaid = data?.paid === true || data?.status === "paid" || Number(data?.payments_amount_received || 0) > 0;
+          if (isPaid && !isHandlingConfirmed) {
+            isHandlingConfirmed = true;
             stopPaymentPolling();
-            onPaymentConfirmed({ ...data, verified: true });
+            onPaymentConfirmed();
           }
-        } catch (err) {
-          console.warn("Payment polling error:", err);
-        }
-      };
-
-      pollOnce();
-      paymentPollTimer = setInterval(pollOnce, 2000);
+        } catch {}
+      }, 2000);
     }
 
-    function simulateWebhookPayment() {
+    function onPaymentConfirmed() {
       stopPaymentPolling();
-      onPaymentConfirmed({ verified: true, simulated: true });
-    }
-
-    function onPaymentConfirmed(paymentProof = {}) {
-      stopPaymentPolling();
-      activePaymentToken = null;
       activePaymentQrId = null;
-
-      const badge = document.getElementById("payment-status-badge");
-      if (badge) badge.textContent = "Payment Confirmed!";
-
-      const listenerText = document.getElementById("payment-listener-text");
-      if (listenerText) listenerText.textContent = "Payment confirmed! Starting dispense...";
-
-      // Force show dispense view immediately
-      ["home", "menu", "cart", "payment", "admin"].forEach(v => {
-        document.getElementById(`view-${v}`)?.classList.add("hidden");
-      });
-      const dispenseEl = document.getElementById("view-dispense");
-      if (dispenseEl) dispenseEl.classList.remove("hidden");
-      currentTab = "dispense";
-      updateCartUI();
-
       showToast("Payment Received! Dispensing now...");
       startDispenseSequence();
     }
 
     // =========================================================================
-    // DISPENSE SEQUENCE, 10s AUTO-RETURN & ESP32 SERIAL TRIGGER
+    // BATCH DISPENSE SEQUENCE -> FIREBASE
     // =========================================================================
     function clearDispenseTimers() {
       dispenseTimers.forEach(t => clearTimeout(t));
@@ -1304,14 +1176,16 @@
       const doneBtn = document.getElementById("dispense-done-btn");
 
       doneBtn?.classList.add("hidden");
-      if (progressBar) progressBar.style.width = "10%";
+      if (progressBar) progressBar.style.width = "30%";
 
-      const dispenseQueue = [];
+      const slots = [];
+      const batchItems = [];
       cart.forEach(entry => {
         const prod = products.find(p => p.id === entry.id);
         if (prod) {
           for (let i = 0; i < entry.qty; i++) {
-            dispenseQueue.push(prod);
+            slots.push(prod.slot);
+            batchItems.push({ slot: prod.slot, name: prod.name });
           }
           prod.stock = Math.max(0, Number(prod.stock ?? 0) - entry.qty);
         }
@@ -1325,30 +1199,13 @@
       pushFirebaseConfig();
       recordFirebaseOrder(orderSnapshot, orderTotals);
 
-      const motorMs = Math.round(getMotorTriggerSeconds() * 1000);
-      const gapMs = Math.round(getInterItemGapSeconds() * 1000);
-
-      for (let i = 0; i < dispenseQueue.length; i++) {
-        const item = dispenseQueue[i];
-        const pct = Math.round(((i + 0.5) / dispenseQueue.length) * 90);
-        if (statusLabel) statusLabel.textContent = `Dispensing ${item.name} (${item.slot})...`;
-        if (subLabel) subLabel.textContent = `Item ${i + 1} of ${dispenseQueue.length}`;
-        if (progressBar) progressBar.style.width = `${pct}%`;
-
-        await sendFirebaseDispenseCommand(item.slot, motorMs, gapMs, i + 1, dispenseQueue.length);
-        await new Promise(r => {
-          const t = setTimeout(r, motorMs + (i < dispenseQueue.length - 1 ? gapMs : 300));
-          dispenseTimers.push(t);
-        });
-      }
-
-      if (statusLabel) statusLabel.textContent = "Dispense Complete!";
+      if (statusLabel) statusLabel.textContent = `Dispensing: ${slots.join(", ")}`;
+      await sendFirebaseBatchDispenseCommand(slots, batchItems);
       if (progressBar) progressBar.style.width = "100%";
+      if (statusLabel) statusLabel.textContent = "Dispense Complete!";
 
       let secondsLeft = 10;
-      if (subLabel) {
-        subLabel.textContent = `Thank you! Please collect your items from the tray. Returning Home in ${secondsLeft}s...`;
-      }
+      if (subLabel) subLabel.textContent = `Thank you! Returning Home in ${secondsLeft}s...`;
       if (doneBtn) {
         doneBtn.textContent = `Done & Return Home (${secondsLeft}s)`;
         doneBtn.classList.remove("hidden");
@@ -1356,84 +1213,15 @@
 
       dispenseReturnInterval = setInterval(() => {
         secondsLeft -= 1;
-        if (secondsLeft <= 0) {
-          finishOrderSession();
-        } else {
-          if (subLabel) {
-            subLabel.textContent = `Thank you! Please collect your items from the tray. Returning Home in ${secondsLeft}s...`;
-          }
-          if (doneBtn) {
-            doneBtn.textContent = `Done & Return Home (${secondsLeft}s)`;
-          }
+        if (secondsLeft <= 0) finishOrderSession();
+        else {
+          if (subLabel) subLabel.textContent = `Thank you! Returning Home in ${secondsLeft}s...`;
+          if (doneBtn) doneBtn.textContent = `Done & Return Home (${secondsLeft}s)`;
         }
       }, 1000);
     }
 
-    async function connectSerialPort() {
-      if (!("serial" in navigator)) {
-        showToast("Web Serial not supported on this browser");
-        return;
-      }
-      try {
-        serialPort = await navigator.serial.requestPort();
-        await serialPort.open({ baudRate: 115200 });
-        serialWriter = serialPort.writable.getWriter();
-        updateSerialStatusUI(true);
-        showToast("ESP32 USB Serial Connected");
-      } catch (err) {
-        showToast("Serial connection cancelled");
-      }
-    }
-
-    async function disconnectSerialPort() {
-      try {
-        if (serialWriter) {
-          serialWriter.releaseLock();
-          serialWriter = null;
-        }
-        if (serialPort) {
-          await serialPort.close();
-          serialPort = null;
-        }
-      } catch {}
-      updateSerialStatusUI(false);
-      showToast("ESP32 Disconnected");
-    }
-
-    function updateSerialStatusUI(connected) {
-      const adminStatus = document.getElementById("admin-esp32-serial-status");
-      const modalStatus = document.getElementById("esp32-serial-status");
-      const connectBtn = document.getElementById("admin-esp32-connect-btn");
-      const disconnectBtn = document.getElementById("admin-esp32-disconnect-btn");
-
-      [adminStatus, modalStatus].forEach(el => {
-        if (!el) return;
-        el.textContent = connected ? "Connected" : "Not Connected";
-        el.className = connected ? "text-[#16A34A] font-bold" : "text-amber-600 font-bold";
-      });
-
-      if (connectBtn && disconnectBtn) {
-        if (connected) {
-          connectBtn.classList.add("hidden");
-          disconnectBtn.classList.remove("hidden");
-        } else {
-          connectBtn.classList.remove("hidden");
-          disconnectBtn.classList.add("hidden");
-        }
-      }
-    }
-
-    async function sendEsp32Command(cmd) {
-      if (!serialWriter) return;
-      try {
-        const encoder = new TextEncoder();
-        await serialWriter.write(encoder.encode(cmd));
-      } catch (err) {
-        console.warn("ESP32 write error:", err);
-      }
-    }
-
-    async function sendFirebaseDispenseCommand(slot, motorMs, gapMs, index, total) {
+    async function sendFirebaseBatchDispenseCommand(slots, items) {
       const base = getFirebaseBaseUrl();
       if (!base) return;
       try {
@@ -1441,23 +1229,21 @@
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            slot,
-            motorMs,
-            gapMs,
-            index,
-            total,
+            slots,
+            items,
+            total: slots.length,
+            command: `BATCH:${slots.join(",")}`,
             status: "pending",
-            command: `DISPENSE:${slot}:${motorMs}`,
             updatedAt: Date.now()
           })
         });
       } catch (err) {
-        console.warn("Firebase dispense command failed:", err);
+        console.warn("Firebase batch dispense failed:", err);
       }
     }
 
     // =========================================================================
-    // FIREBASE REALTIME DATABASE SYNC (REST + SSE)
+    // FIREBASE REALTIME DATABASE SYNC
     // =========================================================================
     async function pullFirebaseConfig(silent = false) {
       const base = getFirebaseBaseUrl();
@@ -1467,12 +1253,8 @@
         if (!res.ok) return;
         const data = await res.json();
         if (!data) return;
-        if (Array.isArray(data.products) && data.products.length) {
-          products = data.products;
-        }
-        if (data.settings) {
-          settings = { ...settings, ...data.settings };
-        }
+        if (Array.isArray(data.products) && data.products.length) products = data.products;
+        if (data.settings) settings = { ...settings, ...data.settings };
         saveState();
         applyBrandingAndSettings();
         renderMenu();
@@ -1481,9 +1263,7 @@
           renderAdminProducts();
         }
         if (!silent) showToast("Synced from Firebase");
-      } catch (err) {
-        console.warn("Firebase pull skipped:", err);
-      }
+      } catch {}
     }
 
     async function pushFirebaseConfig() {
@@ -1493,15 +1273,9 @@
         await fetch(`${base}/kiosks/${getKioskId()}/kioskConfig.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            products,
-            settings,
-            updatedAt: Date.now()
-          })
+          body: JSON.stringify({ products, settings, updatedAt: Date.now() })
         });
-      } catch (err) {
-        console.warn("Firebase push failed:", err);
-      }
+      } catch {}
     }
 
     async function recordFirebaseOrder(orderItems, totals) {
@@ -1511,11 +1285,7 @@
         await fetch(`${base}/kiosks/${getKioskId()}/orders.json`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            items: orderItems,
-            totals,
-            createdAt: Date.now()
-          })
+          body: JSON.stringify({ items: orderItems, totals, createdAt: Date.now() })
         });
       } catch {}
     }
@@ -1527,28 +1297,21 @@
       }
       const base = getFirebaseBaseUrl();
       if (!base || typeof EventSource === "undefined") return;
-
       try {
         firebaseEventSource = new EventSource(`${base}/kiosks/${getKioskId()}/kioskConfig.json`);
-        const onSyncEvent = (e) => {
-          try {
-            const payload = JSON.parse(e.data);
-            if (!payload || !payload.data) return;
-            pullFirebaseConfig(true);
-          } catch {}
-        };
-        firebaseEventSource.addEventListener("put", onSyncEvent);
-        firebaseEventSource.addEventListener("patch", onSyncEvent);
+        const onSync = () => pullFirebaseConfig(true);
+        firebaseEventSource.addEventListener("put", onSync);
+        firebaseEventSource.addEventListener("patch", onSync);
       } catch {}
     }
 
     // =========================================================================
-    // ADMIN PANEL FUNCTIONS (Password: 1234 • URL ?admin=1 Trigger)
+    // ADMIN PANEL FUNCTIONS (Password: 1234 • URL ?admin Trigger)
     // =========================================================================
     function checkAdminUrlTrigger() {
       try {
         const params = new URLSearchParams(window.location.search);
-        if (params.get("admin") === "1") {
+        if (params.has("admin")) {
           setTimeout(() => openAdminLockModal(), 120);
         }
       } catch (err) {
@@ -1593,33 +1356,29 @@
     }
 
     function populateAdminSettingsForm() {
-      const motorEl = document.getElementById("admin-motor-seconds");
-      const gapEl = document.getElementById("admin-gap-seconds");
       const taxEl = document.getElementById("admin-tax-percent");
       const logoEl = document.getElementById("admin-logo-url");
+      const fbEl = document.getElementById("admin-firebase-url");
 
-      if (motorEl) motorEl.value = getMotorTriggerSeconds();
-      if (gapEl) gapEl.value = getInterItemGapSeconds();
       if (taxEl) taxEl.value = Number(settings.taxPercent ?? 5);
       if (logoEl) logoEl.value = settings.logoUrl || "";
+      if (fbEl) fbEl.value = settings.firebaseDbUrl || "";
     }
 
     async function saveAdminTimingAndSettings() {
-      const motorVal = parseFloat(document.getElementById("admin-motor-seconds")?.value);
-      const gapVal = parseFloat(document.getElementById("admin-gap-seconds")?.value);
       const taxVal = parseFloat(document.getElementById("admin-tax-percent")?.value);
       const logoVal = (document.getElementById("admin-logo-url")?.value || "").trim();
+      const fbVal = (document.getElementById("admin-firebase-url")?.value || "").trim();
 
-      settings.motorTriggerSeconds = Number.isFinite(motorVal) && motorVal > 0 ? motorVal : DEFAULT_MOTOR_TRIGGER_SECONDS;
-      settings.interItemGapSeconds = Number.isFinite(gapVal) && gapVal >= 0 ? gapVal : DEFAULT_INTER_ITEM_GAP_SECONDS;
       settings.taxPercent = Number.isFinite(taxVal) && taxVal >= 0 ? taxVal : 5;
       settings.logoUrl = normalizeImageUrl(logoVal) || DEFAULT_SETTINGS.logoUrl;
+      settings.firebaseDbUrl = fbVal || DEFAULT_FIREBASE_DB_URL;
 
       saveState();
       applyBrandingAndSettings();
       await pushFirebaseConfig();
       startFirebaseRealtimeListener();
-      showToast("Timing & settings saved!");
+      showToast("Kiosk settings saved!");
     }
 
     function renderAdminProducts() {
@@ -1765,22 +1524,6 @@
     function finishOrderSession() {
       clearDispenseTimers();
       switchTab("home");
-    }
-
-    function openEsp32Modal() {
-      const modal = document.getElementById("esp32-modal");
-      if (modal) {
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
-      }
-    }
-
-    function closeEsp32Modal() {
-      const modal = document.getElementById("esp32-modal");
-      if (modal) {
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
-      }
     }
 
     window.addEventListener("DOMContentLoaded", () => {
