@@ -342,6 +342,32 @@
               <input id="admin-firebase-url" type="text" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
             </div>
 
+            <!-- QR Crop & Zoom Controls (Live Preview + Firebase Sync) -->
+            <div class="bg-neutral-50 rounded-2xl p-3.5 border border-gray-200 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-700">Razorpay QR Zoom &amp; Position</span>
+                <button type="button" onclick="resetQrCropSettings()" class="px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-[10px] font-bold text-neutral-600 hover:bg-neutral-100 transition">
+                  Reset
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <div class="flex items-center justify-between text-[11px] font-semibold text-neutral-600 mb-1">
+                    <span>Zoom</span>
+                    <span id="admin-qr-zoom-label" class="font-mono text-neutral-900">1.95x</span>
+                  </div>
+                  <input id="admin-qr-zoom" type="range" min="1" max="3" step="0.05" value="1.95" oninput="previewQrCropSettings()" class="w-full accent-[#16A34A]" />
+                </div>
+                <div>
+                  <div class="flex items-center justify-between text-[11px] font-semibold text-neutral-600 mb-1">
+                    <span>Vertical Shift (Up / Down)</span>
+                    <span id="admin-qr-offset-label" class="font-mono text-neutral-900">54%</span>
+                  </div>
+                  <input id="admin-qr-offset-y" type="range" min="0" max="100" step="1" value="54" oninput="previewQrCropSettings()" class="w-full accent-[#16A34A]" />
+                </div>
+              </div>
+            </div>
+
             <button onclick="saveAdminTimingAndSettings()" class="w-full green-gradient text-white font-display font-bold text-xs sm:text-sm py-3.5 rounded-2xl shadow-green hover:opacity-95 transition">
               Save Kiosk Settings
             </button>
@@ -595,7 +621,9 @@
     const DEFAULT_SETTINGS = {
       taxPercent: 5,
       logoUrl: "15985_2.jpg",
-      firebaseDbUrl: DEFAULT_FIREBASE_DB_URL
+      firebaseDbUrl: DEFAULT_FIREBASE_DB_URL,
+      qrZoom: 1.95,
+      qrOffsetY: 54
     };
 
     let products = [];
@@ -609,6 +637,10 @@
     let dispenseTimers = [];
     let dispenseReturnInterval = null;
     let firebaseEventSource = null;
+    let firebaseSyncPollTimer = null;
+    let firebaseSyncDebounceTimer = null;
+    let lastSyncedConfigUpdatedAt = 0;
+    let isPullingFirebaseConfig = false;
 
     function getKioskId() {
       const params = new URLSearchParams(window.location.search);
@@ -673,6 +705,34 @@
 
       const taxDisplay = document.getElementById("tax-percent-display");
       if (taxDisplay) taxDisplay.textContent = Number(settings.taxPercent ?? 5);
+
+      applyQrCropToImage();
+    }
+
+    function getSafeQrCrop() {
+      const rawZoom = Number(settings.qrZoom);
+      const rawOffset = Number(settings.qrOffsetY);
+      const zoom = Number.isFinite(rawZoom) ? Math.min(3, Math.max(1, rawZoom)) : 1.95;
+      const offsetY = Number.isFinite(rawOffset) ? Math.min(100, Math.max(0, rawOffset)) : 54;
+      return { zoom, offsetY };
+    }
+
+    function applyQrCropToImage(overrideZoom = null, overrideOffsetY = null) {
+      const qrImg = document.getElementById("upi-qr-image");
+      if (!qrImg) return;
+      if (qrImg.dataset.isPoster !== "true") {
+        qrImg.style.transform = "";
+        qrImg.style.transformOrigin = "";
+        qrImg.style.objectPosition = "";
+        return;
+      }
+      const baseCrop = getSafeQrCrop();
+      const zoom = overrideZoom !== null ? Math.min(3, Math.max(1, Number(overrideZoom) || baseCrop.zoom)) : baseCrop.zoom;
+      const offsetY = overrideOffsetY !== null ? Math.min(100, Math.max(0, Number(overrideOffsetY) || 0)) : baseCrop.offsetY;
+
+      qrImg.style.objectPosition = `50% ${offsetY}%`;
+      qrImg.style.transformOrigin = `50% ${offsetY}%`;
+      qrImg.style.transform = `scale(${zoom})`;
     }
 
     function showToast(msg) {
@@ -1112,13 +1172,16 @@
             resolvedImgUrl.includes("razorpay.com") ||
             resolvedImgUrl.includes("rzp.io") ||
             resolvedImgUrl.includes("qr");
+          qrImg.dataset.isPoster = isRazorpayPoster ? "true" : "false";
           qrImg.className = isRazorpayPoster
-            ? "w-full h-full object-cover object-[50%_20%] scale-[1.55] transition-transform"
+            ? "w-full h-full object-cover transition-transform duration-150"
             : "w-full h-full object-contain p-2";
+          applyQrCropToImage();
 
           qrImg.onload = () => {
             qrImg.classList.remove("hidden");
             loader?.classList.add("hidden");
+            applyQrCropToImage();
           };
           qrImg.onerror = () => {
             loader?.classList.remove("hidden");
@@ -1298,35 +1361,86 @@
     // =========================================================================
     // FIREBASE REALTIME DATABASE SYNC
     // =========================================================================
+    function applyRemoteKioskConfig(data, silent = true) {
+      if (!data || typeof data !== "object") return false;
+      const remoteUpdatedAt = Number(data.updatedAt || 0);
+      if (remoteUpdatedAt && remoteUpdatedAt <= lastSyncedConfigUpdatedAt) {
+        return false;
+      }
+
+      const prevProductsJson = JSON.stringify(products);
+      const prevSettingsJson = JSON.stringify(settings);
+
+      if (Array.isArray(data.products) && data.products.length) {
+        products = data.products;
+      }
+      if (data.settings && typeof data.settings === "object") {
+        settings = { ...settings, ...data.settings };
+      }
+
+      const nextProductsJson = JSON.stringify(products);
+      const nextSettingsJson = JSON.stringify(settings);
+      const changed = (prevProductsJson !== nextProductsJson) || (prevSettingsJson !== nextSettingsJson);
+
+      if (remoteUpdatedAt) {
+        lastSyncedConfigUpdatedAt = remoteUpdatedAt;
+      } else if (changed) {
+        lastSyncedConfigUpdatedAt = Date.now();
+      }
+
+      saveState();
+      applyBrandingAndSettings();
+
+      // Reconcile cart against updated stock/prices without interrupting active checkout
+      cart = cart
+        .map(entry => {
+          const prod = products.find(p => p.id === entry.id);
+          if (!prod || Number(prod.stock ?? 0) <= 0) return null;
+          return { ...entry, qty: Math.min(entry.qty, Number(prod.stock ?? 0)) };
+        })
+        .filter(Boolean);
+
+      updateCartUI();
+      if (currentTab === "menu") renderMenu();
+      else if (currentTab === "cart") renderCart();
+      else if (currentTab === "admin") {
+        populateAdminSettingsForm();
+        renderAdminProducts();
+      }
+
+      if (window.lucide) lucide.createIcons();
+      if (changed && !silent) showToast("Updated from Admin");
+      return changed;
+    }
+
     async function pullFirebaseConfig(silent = false) {
       const base = getFirebaseBaseUrl();
-      if (!base) return;
+      if (!base || isPullingFirebaseConfig) return;
+      isPullingFirebaseConfig = true;
       try {
-        const res = await fetch(`${base}/kiosks/${getKioskId()}/kioskConfig.json`);
+        const res = await fetch(`${base}/kiosks/${getKioskId()}/kioskConfig.json?_t=${Date.now()}`, {
+          cache: "no-store"
+        });
         if (!res.ok) return;
         const data = await res.json();
         if (!data) return;
-        if (Array.isArray(data.products) && data.products.length) products = data.products;
-        if (data.settings) settings = { ...settings, ...data.settings };
-        saveState();
-        applyBrandingAndSettings();
-        renderMenu();
-        if (currentTab === "admin") {
-          populateAdminSettingsForm();
-          renderAdminProducts();
-        }
-        if (!silent) showToast("Synced from Firebase");
+        applyRemoteKioskConfig(data, silent);
       } catch {}
+      finally {
+        isPullingFirebaseConfig = false;
+      }
     }
 
     async function pushFirebaseConfig() {
       const base = getFirebaseBaseUrl();
       if (!base) return;
+      const now = Date.now();
+      lastSyncedConfigUpdatedAt = now;
       try {
         await fetch(`${base}/kiosks/${getKioskId()}/kioskConfig.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ products, settings, updatedAt: Date.now() })
+          body: JSON.stringify({ products, settings, updatedAt: now })
         });
       } catch {}
     }
@@ -1343,20 +1457,66 @@
       } catch {}
     }
 
+    function scheduleFirebaseConfigPull(silent = false) {
+      clearTimeout(firebaseSyncDebounceTimer);
+      firebaseSyncDebounceTimer = setTimeout(() => {
+        pullFirebaseConfig(silent);
+      }, 150);
+    }
+
     function startFirebaseRealtimeListener() {
       if (firebaseEventSource) {
         firebaseEventSource.close();
         firebaseEventSource = null;
       }
+      if (firebaseSyncPollTimer) {
+        clearInterval(firebaseSyncPollTimer);
+        firebaseSyncPollTimer = null;
+      }
+
       const base = getFirebaseBaseUrl();
-      if (!base || typeof EventSource === "undefined") return;
-      try {
-        firebaseEventSource = new EventSource(`${base}/kiosks/${getKioskId()}/kioskConfig.json`);
-        const onSync = () => pullFirebaseConfig(true);
-        firebaseEventSource.addEventListener("put", onSync);
-        firebaseEventSource.addEventListener("patch", onSync);
-      } catch {}
+      if (!base) return;
+
+      if (typeof EventSource !== "undefined") {
+        try {
+          firebaseEventSource = new EventSource(`${base}/kiosks/${getKioskId()}/kioskConfig.json`);
+          const onSync = (event) => {
+            try {
+              const payload = event && event.data ? JSON.parse(event.data) : null;
+              if (payload && payload.data && typeof payload.data === "object" && "products" in payload.data) {
+                applyRemoteKioskConfig(payload.data, false);
+                return;
+              }
+            } catch {}
+            scheduleFirebaseConfigPull(false);
+          };
+          firebaseEventSource.addEventListener("put", onSync);
+          firebaseEventSource.addEventListener("patch", onSync);
+          firebaseEventSource.onerror = () => {
+            scheduleFirebaseConfigPull(true);
+          };
+        } catch {}
+      }
+
+      // Fast fallback polling for mobile browsers that suspend or drop SSE streams
+      firebaseSyncPollTimer = setInterval(() => {
+        if (document.visibilityState === "visible") {
+          pullFirebaseConfig(true);
+        }
+      }, 2500);
     }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        pullFirebaseConfig(true);
+        startFirebaseRealtimeListener();
+      }
+    });
+
+    window.addEventListener("online", () => {
+      pullFirebaseConfig(true);
+      startFirebaseRealtimeListener();
+    });
 
     // =========================================================================
     // ADMIN PANEL FUNCTIONS (Password: 1234 • URL ?admin Trigger)
@@ -1412,20 +1572,56 @@
       const taxEl = document.getElementById("admin-tax-percent");
       const logoEl = document.getElementById("admin-logo-url");
       const fbEl = document.getElementById("admin-firebase-url");
+      const zoomEl = document.getElementById("admin-qr-zoom");
+      const offsetEl = document.getElementById("admin-qr-offset-y");
+      const zoomLbl = document.getElementById("admin-qr-zoom-label");
+      const offsetLbl = document.getElementById("admin-qr-offset-label");
+
+      const { zoom, offsetY } = getSafeQrCrop();
 
       if (taxEl) taxEl.value = Number(settings.taxPercent ?? 5);
       if (logoEl) logoEl.value = settings.logoUrl || "";
       if (fbEl) fbEl.value = settings.firebaseDbUrl || "";
+      if (zoomEl) zoomEl.value = zoom;
+      if (offsetEl) offsetEl.value = offsetY;
+      if (zoomLbl) zoomLbl.textContent = `${zoom.toFixed(2)}x`;
+      if (offsetLbl) offsetLbl.textContent = `${Math.round(offsetY)}%`;
+    }
+
+    function previewQrCropSettings() {
+      const zoomVal = parseFloat(document.getElementById("admin-qr-zoom")?.value);
+      const offsetVal = parseFloat(document.getElementById("admin-qr-offset-y")?.value);
+      const zoom = Number.isFinite(zoomVal) ? Math.min(3, Math.max(1, zoomVal)) : 1.95;
+      const offsetY = Number.isFinite(offsetVal) ? Math.min(100, Math.max(0, offsetVal)) : 54;
+
+      const zoomLbl = document.getElementById("admin-qr-zoom-label");
+      const offsetLbl = document.getElementById("admin-qr-offset-label");
+      if (zoomLbl) zoomLbl.textContent = `${zoom.toFixed(2)}x`;
+      if (offsetLbl) offsetLbl.textContent = `${Math.round(offsetY)}%`;
+
+      applyQrCropToImage(zoom, offsetY);
+    }
+
+    function resetQrCropSettings() {
+      settings.qrZoom = DEFAULT_SETTINGS.qrZoom;
+      settings.qrOffsetY = DEFAULT_SETTINGS.qrOffsetY;
+      populateAdminSettingsForm();
+      applyQrCropToImage(settings.qrZoom, settings.qrOffsetY);
+      showToast("QR crop reset to default");
     }
 
     async function saveAdminTimingAndSettings() {
       const taxVal = parseFloat(document.getElementById("admin-tax-percent")?.value);
       const logoVal = (document.getElementById("admin-logo-url")?.value || "").trim();
       const fbVal = (document.getElementById("admin-firebase-url")?.value || "").trim();
+      const zoomVal = parseFloat(document.getElementById("admin-qr-zoom")?.value);
+      const offsetVal = parseFloat(document.getElementById("admin-qr-offset-y")?.value);
 
       settings.taxPercent = Number.isFinite(taxVal) && taxVal >= 0 ? taxVal : 5;
       settings.logoUrl = normalizeImageUrl(logoVal) || DEFAULT_SETTINGS.logoUrl;
       settings.firebaseDbUrl = fbVal || DEFAULT_FIREBASE_DB_URL;
+      settings.qrZoom = Number.isFinite(zoomVal) ? Math.min(3, Math.max(1, zoomVal)) : DEFAULT_SETTINGS.qrZoom;
+      settings.qrOffsetY = Number.isFinite(offsetVal) ? Math.min(100, Math.max(0, offsetVal)) : DEFAULT_SETTINGS.qrOffsetY;
 
       saveState();
       applyBrandingAndSettings();
