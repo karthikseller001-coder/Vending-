@@ -75,17 +75,17 @@
             <span class="text-[9px] sm:text-[10px] text-neutral-400 font-medium block -mt-1">Smart Kiosk IoT</span>
           </div>
         </div>
-        
-        <!-- Right Header Actions: Install App (PWA) & Cart Shortcut -->
+
+        <!-- Right Header Actions: Install App (PWA), Admin Panel Lock & Cart Shortcut -->
         <div class="flex items-center gap-2 sm:gap-3">
           <button id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden px-3 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-[#16A34A] border border-green-200 text-xs font-bold items-center gap-1.5 transition" title="Install Web App">
             <i data-lucide="download" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Install App</span>
           </button>
-          <button id="header-admin-btn" onclick="openAdminLockModal()" class="p-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-600 transition" title="Admin Panel (PIN: 1234)">
-        <!-- Right Header Actions: Cart Shortcut -->
-        <div class="flex items-center gap-2 sm:gap-3">
-          <button id="header-cart-btn" onclick="switchTab('cart')" class="relative p-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition" title="Cart">
+          <button id="header-admin-btn" onclick="openAdminLockModal()" class="p-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-600 transition" title="Admin Panel (PIN: 1234)" aria-label="Admin Panel">
+            <i data-lucide="shield" class="w-5 h-5"></i>
+          </button>
+          <button id="header-cart-btn" onclick="switchTab('cart')" class="relative p-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition" title="Cart" aria-label="Cart">
             <i data-lucide="shopping-cart" class="w-5 h-5"></i>
             <span id="cart-badge" class="absolute -top-1 -right-1 bg-[#16A34A] text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm hidden">0</span>
           </button>
@@ -542,10 +542,20 @@
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
+      const installBtn = document.getElementById("pwa-install-btn");
+      if (installBtn) {
+        installBtn.classList.remove("hidden");
+        installBtn.classList.add("flex");
+      }
     });
 
     window.addEventListener("appinstalled", () => {
       deferredInstallPrompt = null;
+      const installBtn = document.getElementById("pwa-install-btn");
+      if (installBtn) {
+        installBtn.classList.add("hidden");
+        installBtn.classList.remove("flex");
+      }
       showToast("VenduPro App installed!");
     });
 
@@ -1496,14 +1506,14 @@
             scheduleFirebaseConfigPull(true);
           };
         } catch {}
+      } else {
+        // Fallback polling only if EventSource is not supported
+        firebaseSyncPollTimer = setInterval(() => {
+          if (document.visibilityState === "visible") {
+            pullFirebaseConfig(true);
+          }
+        }, 30000);
       }
-
-      // Fast fallback polling for mobile browsers that suspend or drop SSE streams
-      firebaseSyncPollTimer = setInterval(() => {
-        if (document.visibilityState === "visible") {
-          pullFirebaseConfig(true);
-        }
-      }, 2500);
     }
 
     document.addEventListener("visibilitychange", () => {
