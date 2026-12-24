@@ -8,7 +8,6 @@ const JSON_HEADERS = {
 };
 
 exports.handler = async (event) => {
-  // Handle CORS preflight
   if (event.httpMethod === 'OPTIONS') {
     return {
       statusCode: 200,
@@ -25,7 +24,6 @@ exports.handler = async (event) => {
     };
   }
 
-  // Validate Razorpay environment variables
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
@@ -34,13 +32,12 @@ exports.handler = async (event) => {
       statusCode: 500,
       headers: JSON_HEADERS,
       body: JSON.stringify({
-        error: 'Missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET in environment variables',
+        error: 'Missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET',
         paid: false,
       }),
     };
   }
 
-  // Accept either qrId or qr_id from the frontend
   const params = event.queryStringParameters || {};
   const qrId = String(params.qrId || params.qr_id || '').trim();
 
@@ -61,7 +58,6 @@ exports.handler = async (event) => {
   });
 
   try {
-    // 1. Fetch QR code details directly from Razorpay
     const qrCode = await razorpay.qrCode.fetch(qrId);
 
     const status = String(qrCode.status || '').toLowerCase();
@@ -69,27 +65,33 @@ exports.handler = async (event) => {
     const amountReceived = Number(qrCode.payments_amount_received || 0);
     const countReceived = Number(qrCode.payments_count_received || 0);
 
-    // 2. Determine if payment is confirmed
     let isPaid =
       status === 'paid' ||
       (status === 'closed' && closeReason === 'paid') ||
       amountReceived > 0 ||
       countReceived > 0;
 
-    // 3. Fallback: check QR payments list if available and not yet marked paid
-    if (!isPaid && razorpay.qrCode && typeof razorpay.qrCode.fetchAllPayments === 'function') {
+    let paymentId = '';
+    let vpa = '';
+
+    if (razorpay.qrCode && typeof razorpay.qrCode.fetchAllPayments === 'function') {
       try {
         const paymentsResp = await razorpay.qrCode.fetchAllPayments(qrId, { count: 10 });
         const items = Array.isArray(paymentsResp?.items) ? paymentsResp.items : [];
-        if (items.some((p) => ['captured', 'authorized'].includes(String(p.status || '').toLowerCase()))) {
+        const capturedOrAuth = items.find((p) =>
+          ['captured', 'authorized'].includes(String(p.status || '').toLowerCase())
+        );
+
+        if (capturedOrAuth) {
           isPaid = true;
+          paymentId = capturedOrAuth.id || '';
+          vpa = capturedOrAuth.vpa || capturedOrAuth.acquirer_data?.upi_transaction_id || '';
         }
       } catch (payErr) {
         console.warn('fetchAllPayments fallback skipped:', payErr.message);
       }
     }
 
-    // Always return HTTP 200 with clear paid boolean for index.html polling
     return {
       statusCode: 200,
       headers: JSON_HEADERS,
@@ -100,6 +102,8 @@ exports.handler = async (event) => {
         payments_amount_received: amountReceived,
         payments_count_received: countReceived,
         paid: Boolean(isPaid),
+        paymentId: paymentId,
+        vpa: vpa,
       }),
     };
   } catch (error) {
