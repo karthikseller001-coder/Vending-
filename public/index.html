@@ -13,6 +13,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- jsPDF & AutoTable for PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
   <!-- Google Fonts: Inter & Outfit -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,13 +62,13 @@
 </head>
 <body class="bg-white font-sans antialiased text-neutral-800 select-none">
 
-  <!-- Full-Screen Responsive App Container (Mobile, Tablet & Desktop) -->
+  <!-- Full-Screen Responsive App Container -->
   <div class="w-full h-[100dvh] bg-white flex flex-col justify-between relative overflow-hidden">
 
-    <!-- Top Sticky Header -->
-    <header class="bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-10 py-3.5 border-b border-gray-100 shrink-0 z-30">
+    <!-- Top Sticky Header (Hidden in Separate Admin Mode) -->
+    <header id="kiosk-header" class="bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-10 py-3.5 border-b border-gray-100 shrink-0 z-30">
       <div class="w-full max-w-6xl mx-auto flex items-center justify-between">
-        <!-- Brand Logo (Click to go Home) -->
+        <!-- Brand Logo -->
         <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('home')" title="Home">
           <div class="w-9 h-9 sm:w-10 sm:h-10 green-gradient rounded-xl flex items-center justify-center text-white shadow-green">
             <i data-lucide="zap" class="w-5 h-5"></i>
@@ -76,14 +79,11 @@
           </div>
         </div>
 
-        <!-- Right Header Actions: Install App (PWA), Admin Panel Lock & Cart Shortcut -->
+        <!-- Right Header Actions: Install App & Cart (NO Admin Button here) -->
         <div class="flex items-center gap-2 sm:gap-3">
           <button id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden px-3 py-2 rounded-xl bg-green-50 hover:bg-green-100 text-[#16A34A] border border-green-200 text-xs font-bold items-center gap-1.5 transition" title="Install Web App">
             <i data-lucide="download" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Install App</span>
-          </button>
-          <button id="header-admin-btn" onclick="openAdminLockModal()" class="p-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-600 transition" title="Admin Panel (PIN: 1234)" aria-label="Admin Panel">
-            <i data-lucide="shield" class="w-5 h-5"></i>
           </button>
           <button id="header-cart-btn" onclick="switchTab('cart')" class="relative p-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition" title="Cart" aria-label="Cart">
             <i data-lucide="shopping-cart" class="w-5 h-5"></i>
@@ -199,7 +199,6 @@
           </div>
 
           <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar hidden"></div>
-
           <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"></div>
         </div>
       </section>
@@ -245,7 +244,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 4: PAYMENT SCREEN (RAZORPAY DYNAMIC QR) ==================== -->
+      <!-- ==================== TAB 4: PAYMENT SCREEN ==================== -->
       <section id="view-payment" class="min-h-full px-4 sm:px-6 lg:px-10 py-5 pb-10 flex flex-col items-center justify-between text-center hidden">
         <div class="w-full max-w-2xl mx-auto flex-1 flex flex-col items-center justify-center">
           <div class="bg-white rounded-3xl p-6 sm:p-7 shadow-card border border-gray-100 w-full max-w-[360px] space-y-3.5 my-4">
@@ -286,111 +285,179 @@
       </section>
 
       <!-- ==================== TAB 5: DISPENSE SCREEN ==================== -->
-      <section id="view-dispense" class="min-h-full px-4 sm:px-6 lg:px-10 py-6 flex flex-col items-center justify-center text-center space-y-6 hidden">
-        <div class="w-24 h-24 rounded-3xl green-gradient text-white flex items-center justify-center shadow-green animate-bounce">
-          <i data-lucide="package-check" class="w-12 h-12"></i>
+      <section id="view-dispense" class="min-h-full px-4 sm:px-6 lg:px-10 py-6 flex flex-col items-center justify-center text-center hidden">
+        <div class="bg-white rounded-3xl p-8 sm:p-10 shadow-card border border-green-100 max-w-md w-full flex flex-col items-center space-y-4">
+          <div class="w-20 h-20 rounded-full green-gradient text-white flex items-center justify-center shadow-green">
+            <i data-lucide="check" class="w-11 h-11 stroke-[3]"></i>
+          </div>
+          <h2 id="dispense-status-label" class="font-display font-extrabold text-2xl text-neutral-900">Payment Successful</h2>
+          <p id="dispense-amount-label" class="font-display font-bold text-base text-[#16A34A]">₹0.00 Received</p>
+          <p id="dispense-sub-label" class="text-xs sm:text-sm text-neutral-500 leading-relaxed">
+            Your products are dispensing. Please wait after dispensing take products from tray
+          </p>
         </div>
-        <div class="space-y-1.5">
-          <h2 id="dispense-status-label" class="font-display font-extrabold text-2xl text-neutral-900">Preparing Dispense...</h2>
-          <p id="dispense-sub-label" class="text-xs sm:text-sm text-neutral-500">Please collect your items from the tray below</p>
-        </div>
-        <div class="w-full max-w-[340px] bg-neutral-100 h-3.5 rounded-full overflow-hidden border border-gray-200">
-          <div id="dispense-progress-bar" class="h-full green-gradient transition-all duration-300" style="width: 0%"></div>
-        </div>
-        <button id="dispense-done-btn" onclick="finishOrderSession()" class="px-7 py-3.5 rounded-2xl bg-neutral-900 text-white text-xs sm:text-sm font-bold hidden hover:bg-neutral-800 transition">
-          Done &amp; Return Home (10s)
-        </button>
       </section>
 
-      <!-- ==================== TAB 6: ADMIN PANEL SCREEN (PIN: 1234) ==================== -->
+      <!-- ==================== TAB 6: SEPARATE ADMIN PANEL SCREEN (?admin) ==================== -->
       <section id="view-admin" class="min-h-full px-4 sm:px-6 lg:px-10 py-6 pb-12 hidden bg-neutral-50/60">
         <div class="w-full max-w-6xl mx-auto space-y-5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <h2 class="font-display font-extrabold text-xl sm:text-2xl text-neutral-900">Admin <span class="text-[#16A34A]">Panel</span></h2>
-              <p class="text-xs sm:text-sm text-neutral-500">Manage products, stock, pricing, descriptions &amp; kiosk settings</p>
+              <p class="text-xs sm:text-sm text-neutral-500">Manage sales, products, stock, pricing &amp; kiosk settings</p>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="switchTab('home')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 hover:bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+              <button onclick="exitAdminMode()" class="px-4 py-2 rounded-xl bg-white border border-gray-200 hover:bg-neutral-100 text-neutral-700 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
                 <i data-lucide="log-out" class="w-4 h-4 text-red-500"></i> Exit Admin
               </button>
             </div>
           </div>
 
-          <!-- Kiosk Settings (Tax, Logo & Firebase) -->
-          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4">
-            <div class="flex items-center justify-between">
-              <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
-                <i data-lucide="settings-2" class="w-4 h-4 text-[#16A34A]"></i> Kiosk Settings
-              </span>
-              <span class="text-[10px] font-mono bg-green-50 text-[#16A34A] px-2.5 py-1 rounded-full font-bold">Firebase Sync</span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Tax Percentage (%)</label>
-                <input id="admin-tax-percent" type="number" min="0" max="100" step="0.5" placeholder="5" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Home Logo Photo URL</label>
-                <input id="admin-logo-url" type="text" placeholder="15985_2.jpg or https://..." class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Firebase Realtime DB URL</label>
-              <input id="admin-firebase-url" type="text" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
-            </div>
-
-            <!-- QR Crop & Zoom Controls (Live Preview + Firebase Sync) -->
-            <div class="bg-neutral-50 rounded-2xl p-3.5 border border-gray-200 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-700">Razorpay QR Zoom &amp; Position</span>
-                <button type="button" onclick="resetQrCropSettings()" class="px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-[10px] font-bold text-neutral-600 hover:bg-neutral-100 transition">
-                  Reset
-                </button>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <div class="flex items-center justify-between text-[11px] font-semibold text-neutral-600 mb-1">
-                    <span>Zoom</span>
-                    <span id="admin-qr-zoom-label" class="font-mono text-neutral-900">1.95x</span>
-                  </div>
-                  <input id="admin-qr-zoom" type="range" min="1" max="3" step="0.05" value="1.95" oninput="previewQrCropSettings()" class="w-full accent-[#16A34A]" />
-                </div>
-                <div>
-                  <div class="flex items-center justify-between text-[11px] font-semibold text-neutral-600 mb-1">
-                    <span>Vertical Shift (Up / Down)</span>
-                    <span id="admin-qr-offset-label" class="font-mono text-neutral-900">54%</span>
-                  </div>
-                  <input id="admin-qr-offset-y" type="range" min="0" max="100" step="1" value="54" oninput="previewQrCropSettings()" class="w-full accent-[#16A34A]" />
-                </div>
-              </div>
-            </div>
-
-            <button onclick="saveAdminTimingAndSettings()" class="w-full green-gradient text-white font-display font-bold text-xs sm:text-sm py-3.5 rounded-2xl shadow-green hover:opacity-95 transition">
-              Save Kiosk Settings
+          <!-- Admin Sub-Navigation Tabs -->
+          <div class="flex items-center gap-2">
+            <button id="admin-tab-settings" onclick="switchAdminSubTab('settings')" class="px-4 py-2.5 rounded-2xl green-gradient text-white text-xs font-bold shadow-green flex items-center gap-1.5 transition">
+              <i data-lucide="settings-2" class="w-4 h-4"></i> Kiosk Settings
+            </button>
+            <button id="admin-tab-dashboard" onclick="switchAdminSubTab('dashboard')" class="px-4 py-2.5 rounded-2xl bg-white border border-gray-200 text-neutral-700 hover:bg-neutral-100 text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="receipt" class="w-4 h-4"></i> Dashboard
             </button>
           </div>
 
-          <!-- Product Management (CRUD) -->
-          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
-                <i data-lucide="package" class="w-4 h-4 text-[#16A34A]"></i> Product Inventory
-              </span>
-              <button onclick="openAddProductModal()" class="px-4 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green flex items-center gap-1.5 hover:opacity-95 transition">
-                <i data-lucide="plus" class="w-4 h-4"></i> Add Product
+          <!-- Admin Sub-Tab 1: Kiosk Settings & Inventory (Default on Open) -->
+          <div id="admin-section-settings" class="space-y-5">
+            <!-- Kiosk Settings -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
+                  <i data-lucide="settings-2" class="w-4 h-4 text-[#16A34A]"></i> Kiosk Settings
+                </span>
+                <span class="text-[10px] font-mono bg-green-50 text-[#16A34A] px-2.5 py-1 rounded-full font-bold">Firebase Sync</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Tax Percentage (%)</label>
+                  <input id="admin-tax-percent" type="number" min="0" max="100" step="0.5" placeholder="5" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Home Logo Photo URL</label>
+                  <input id="admin-logo-url" type="text" placeholder="15985_2.jpg or https://..." class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-neutral-600 mb-1">Firebase Realtime DB URL</label>
+                <input id="admin-firebase-url" type="text" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-neutral-600 mb-1">New Password</label>
+                <input id="admin-new-password" type="password" placeholder="Enter new admin passcode (optional)" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40" />
+              </div>
+
+              <!-- QR Crop & Zoom Controls -->
+              <div class="bg-neutral-50 rounded-2xl p-3.5 border border-gray-200 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-700">Razorpay QR Zoom &amp; Position</span>
+                  <button type="button" onclick="resetQrCropSettings()" class="px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-[10px] font-bold text-neutral-600 hover:bg-neutral-100 transition">
+                    Reset
+                  </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <div class="flex items-center justify-between text-[11px] font-semibold text-neutral-600 mb-1">
+                      <span>Zoom</span>
+                      <span id="admin-qr-zoom-label" class="font-mono text-neutral-900">1.95x</span>
+                    </div>
+                    <input id="admin-qr-zoom" type="range" min="1" max="3" step="0.05" value="1.95" oninput="previewQrCropSettings()" class="w-full accent-[#16A34A]" />
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between text-[11px] font-semibold text-neutral-600 mb-1">
+                      <span>Vertical Shift (Up / Down)</span>
+                      <span id="admin-qr-offset-label" class="font-mono text-neutral-900">54%</span>
+                    </div>
+                    <input id="admin-qr-offset-y" type="range" min="0" max="100" step="1" value="54" oninput="previewQrCropSettings()" class="w-full accent-[#16A34A]" />
+                  </div>
+                </div>
+              </div>
+
+              <button onclick="saveAdminTimingAndSettings()" class="w-full green-gradient text-white font-display font-bold text-xs sm:text-sm py-3.5 rounded-2xl shadow-green hover:opacity-95 transition">
+                Save Kiosk Settings
               </button>
             </div>
-            <div id="admin-products-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+            <!-- Product Management (CRUD) -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
+                  <i data-lucide="package" class="w-4 h-4 text-[#16A34A]"></i> Product Inventory
+                </span>
+                <button onclick="openAddProductModal()" class="px-4 py-2 rounded-xl green-gradient text-white text-xs font-bold shadow-green flex items-center gap-1.5 hover:opacity-95 transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Add Product
+                </button>
+              </div>
+              <div id="admin-products-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+            </div>
+          </div>
+
+          <!-- Admin Sub-Tab 2: Sales & Transactions Dashboard -->
+          <div id="admin-section-dashboard" class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-gray-100 space-y-4 hidden">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
+                <i data-lucide="receipt" class="w-4 h-4 text-[#16A34A]"></i> Sales &amp; Transactions Dashboard
+              </span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <select id="admin-revenue-filter" onchange="renderAdminOrdersDashboard()" class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-neutral-700 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#16A34A]/40">
+                  <option value="overall" selected>Overall</option>
+                  <option value="today">Today</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+                <button onclick="downloadOrdersPDF()" class="px-3.5 py-2 rounded-xl green-gradient text-white text-xs font-bold flex items-center gap-1.5 shadow-green hover:opacity-95 transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Download PDF
+                </button>
+                <button onclick="fetchAdminOrders()" class="px-3.5 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+                </button>
+              </div>
+            </div>
+
+            <!-- Stats Summary (Only 2 Cards: Total Revenue & Total Orders) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-green-50 border border-green-100 rounded-2xl p-4">
+                <span id="stat-revenue-label" class="text-[11px] font-bold text-[#16A34A] uppercase tracking-wider block">Overall Revenue</span>
+                <span id="stat-total-revenue" class="font-display font-extrabold text-xl text-neutral-900 mt-1 block">₹0.00</span>
+              </div>
+              <div class="bg-neutral-50 border border-gray-200 rounded-2xl p-4">
+                <span id="stat-orders-label" class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block">Overall Orders</span>
+                <span id="stat-total-orders" class="font-display font-extrabold text-xl text-neutral-900 mt-1 block">0</span>
+              </div>
+            </div>
+
+            <!-- Orders Table -->
+            <div class="overflow-x-auto rounded-2xl border border-gray-200">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-neutral-50 text-neutral-600 font-bold border-b border-gray-200">
+                  <tr>
+                    <th class="px-4 py-3 whitespace-nowrap">Date &amp; Time</th>
+                    <th class="px-4 py-3">Items &amp; Qty</th>
+                    <th class="px-4 py-3 whitespace-nowrap">UPI ID / Payment ID</th>
+                    <th class="px-4 py-3 text-right whitespace-nowrap">Amount Paid</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-orders-tbody" class="divide-y divide-gray-100 bg-white">
+                  <tr>
+                    <td colspan="4" class="px-4 py-8 text-center text-neutral-400">Loading transactions...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
 
     </main>
 
-    <!-- Floating Cart Bar (Visible on Menu Screen when Cart has items) -->
+    <!-- Floating Cart Bar -->
     <div id="floating-cart-bar" class="fixed bottom-4 left-4 right-4 z-40 max-w-xl mx-auto hidden">
       <button onclick="switchTab('cart')" class="w-full green-gradient text-white rounded-2xl px-5 py-3.5 shadow-green flex items-center justify-between hover:opacity-95 transition active:scale-95">
         <div class="flex items-center gap-2.5">
@@ -411,18 +478,15 @@
     <!-- Toast Notification -->
     <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] bg-neutral-900 text-white text-xs font-bold px-5 py-2.5 rounded-2xl shadow-xl pointer-events-none opacity-0 transition-opacity duration-300 whitespace-nowrap"></div>
 
-    <!-- Admin PIN Lock Modal -->
-    <div id="admin-pin-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-5">
-      <div class="bg-white rounded-3xl p-5 sm:p-6 w-full max-w-[340px] space-y-4 shadow-2xl text-center">
-        <div class="flex items-center justify-between">
-          <h3 class="font-display font-extrabold text-base text-neutral-900">Admin Access</h3>
-          <button onclick="closeAdminPinModal()" class="p-1.5 rounded-xl bg-neutral-100 text-neutral-600 hover:bg-neutral-200">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
+    <!-- Separate Admin PIN Lock Modal -->
+    <div id="admin-pin-modal" class="fixed inset-0 bg-neutral-100 z-50 hidden items-center justify-center p-5">
+      <div class="bg-white rounded-3xl p-6 w-full max-w-[340px] space-y-4 shadow-2xl text-center border border-gray-200">
+        <div class="w-12 h-12 rounded-2xl green-gradient text-white flex items-center justify-center mx-auto shadow-green">
+          <i data-lucide="shield" class="w-6 h-6"></i>
         </div>
-        <p class="text-xs text-neutral-500">Enter Admin PIN (<span class="font-mono font-bold text-neutral-800">1234</span>) to edit products, stock, prices, descriptions &amp; dispense timing.</p>
-        <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full border border-gray-200 rounded-2xl px-3.5 py-2.5 text-sm font-mono text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-[#16A34A]" />
-        <p id="admin-pin-error" class="text-[11px] text-red-600 font-semibold hidden">Wrong password. Please enter 1234.</p>
+        <h3 class="font-display font-extrabold text-lg text-neutral-900">Enter Admin Passcode</h3>
+        <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="••••" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full border border-gray-200 rounded-2xl px-3.5 py-2.5 text-sm font-mono text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-[#16A34A]" />
+        <p id="admin-pin-error" class="text-[11px] text-red-600 font-semibold hidden">Invalid passcode.</p>
         <button onclick="verifyAdminPin()" class="w-full green-gradient text-white font-display font-bold text-sm py-3 rounded-2xl shadow-green hover:opacity-95 transition">
           Unlock Admin Panel
         </button>
@@ -492,7 +556,7 @@
 
   <script>
     // =========================================================================
-    // PWA SETUP (DYNAMIC WEB MANIFEST + SERVICE WORKER + INSTALL PROMPT)
+    // PWA SETUP
     // =========================================================================
     let deferredInstallPrompt = null;
 
@@ -500,7 +564,6 @@
       try {
         const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16A34A"/><path d="M286 72L134 282h116l-24 158 152-210H262l24-158z" fill="#FFFFFF"/></svg>`;
         const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
-
         const manifest = {
           name: "VenduPro Smart Vending Kiosk",
           short_name: "VenduPro",
@@ -515,7 +578,6 @@
             { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
           ]
         };
-
         const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
         const manifestLink = document.createElement("link");
         manifestLink.rel = "manifest";
@@ -534,9 +596,7 @@
           const swBlob = new Blob([swCode], { type: "application/javascript" });
           navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
         }
-      } catch (err) {
-        console.warn("PWA setup skipped:", err);
-      }
+      } catch (err) {}
     }
 
     window.addEventListener("beforeinstallprompt", (e) => {
@@ -563,16 +623,14 @@
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         const { outcome } = await deferredInstallPrompt.userChoice;
-        if (outcome === "accepted") {
-          deferredInstallPrompt = null;
-        }
+        if (outcome === "accepted") deferredInstallPrompt = null;
       } else {
         showToast("Browser menu -> Install App / Add to Home Screen");
       }
     }
 
     // =========================================================================
-    // KIOSK STATE, CONSTANTS & STORAGE
+    // KIOSK STATE & CONSTANTS
     // =========================================================================
     const _P_ENC = "MTIzNA==";
     const _F_ENC = "aHR0cHM6Ly92ZW5kaW5nLTc2Y2FjLWRlZmF1bHQtcnRkYi5maXJlYmFzZWlvLmNvbQ==";
@@ -586,52 +644,17 @@
     };
 
     const DEFAULT_PRODUCTS = [
-      {
-        id: "p1",
-        slot: "P1",
-        name: "MY Dr. Pain Balm",
-        price: 32,
-        stock: 10,
-        description: "Fast-acting herbal balm for headache & body pain.",
-        category: "MY Dr.",
-        image: "15989.jpg"
-      },
-      {
-        id: "p2",
-        slot: "P2",
-        name: "MY Dr. Pain Relief Spray",
-        price: 75,
-        stock: 8,
-        description: "Instant cooling spray for muscle & joint sprains.",
-        category: "MY Dr.",
-        image: "15996.jpg"
-      },
-      {
-        id: "p3",
-        slot: "P3",
-        name: "MY Dr. Ortho Roll-On",
-        price: 60,
-        stock: 10,
-        description: "Easy roll-on formula for neck, shoulder & back relief.",
-        category: "MY Dr.",
-        image: "15989.jpg"
-      },
-      {
-        id: "p4",
-        slot: "P4",
-        name: "MY Dr. Relief Patch",
-        price: 45,
-        stock: 12,
-        description: "Long-lasting soothing patch for targeted pain relief.",
-        category: "MY Dr.",
-        image: "15996.jpg"
-      }
+      { id: "p1", slot: "P1", name: "MY Dr. Pain Balm", price: 32, stock: 10, description: "Fast-acting herbal balm for headache & body pain.", category: "MY Dr.", image: "15989.jpg" },
+      { id: "p2", slot: "P2", name: "MY Dr. Pain Relief Spray", price: 75, stock: 8, description: "Instant cooling spray for muscle & joint sprains.", category: "MY Dr.", image: "15996.jpg" },
+      { id: "p3", slot: "P3", name: "MY Dr. Ortho Roll-On", price: 60, stock: 10, description: "Easy roll-on formula for neck, shoulder & back relief.", category: "MY Dr.", image: "15989.jpg" },
+      { id: "p4", slot: "P4", name: "MY Dr. Relief Patch", price: 45, stock: 12, description: "Long-lasting soothing patch for targeted pain relief.", category: "MY Dr.", image: "15996.jpg" }
     ];
 
     const DEFAULT_SETTINGS = {
       taxPercent: 5,
       logoUrl: "15985_2.jpg",
       firebaseDbUrl: DEFAULT_FIREBASE_DB_URL,
+      adminPasscode: ADMIN_PASSWORD_PIN,
       qrZoom: 1.95,
       qrOffsetY: 54
     };
@@ -642,6 +665,7 @@
     let currentTab = "home";
     let activeCategory = "All";
     let activePaymentQrId = null;
+    let lastPaymentDetails = { paymentId: "", vpa: "" };
     let paymentPollTimer = null;
     let paymentCountdownTimer = null;
     let dispenseTimers = [];
@@ -651,6 +675,7 @@
     let firebaseSyncDebounceTimer = null;
     let lastSyncedConfigUpdatedAt = 0;
     let isPullingFirebaseConfig = false;
+    let cachedAdminOrders = [];
 
     function getKioskId() {
       const params = new URLSearchParams(window.location.search);
@@ -673,8 +698,7 @@
     }
 
     function getFallbackProductVisual(slot) {
-      const label = encodeURIComponent(`${slot || "ITEM"}`);
-      return `https://placehold.co/240x240/F0FDF4/16A34A?text=${label}`;
+      return `https://placehold.co/240x240/F0FDF4/16A34A?text=${encodeURIComponent(slot || "ITEM")}`;
     }
 
     function loadState() {
@@ -697,9 +721,7 @@
       try {
         localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
         localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
-      } catch (e) {
-        console.warn("Storage save failed:", e);
-      }
+      } catch (e) {}
     }
 
     function applyBrandingAndSettings() {
@@ -722,9 +744,10 @@
     function getSafeQrCrop() {
       const rawZoom = Number(settings.qrZoom);
       const rawOffset = Number(settings.qrOffsetY);
-      const zoom = Number.isFinite(rawZoom) ? Math.min(3, Math.max(1, rawZoom)) : 1.95;
-      const offsetY = Number.isFinite(rawOffset) ? Math.min(100, Math.max(0, rawOffset)) : 54;
-      return { zoom, offsetY };
+      return {
+        zoom: Number.isFinite(rawZoom) ? Math.min(3, Math.max(1, rawZoom)) : 1.95,
+        offsetY: Number.isFinite(rawOffset) ? Math.min(100, Math.max(0, rawOffset)) : 54
+      };
     }
 
     function applyQrCropToImage(overrideZoom = null, overrideOffsetY = null) {
@@ -772,6 +795,12 @@
         }
       });
 
+      const header = document.getElementById("kiosk-header");
+      if (header) {
+        if (tabName === "admin") header.classList.add("hidden");
+        else header.classList.remove("hidden");
+      }
+
       const mainContainer = document.getElementById("main-container");
       if (mainContainer) mainContainer.scrollTop = 0;
 
@@ -787,12 +816,45 @@
       if (tabName === "menu") renderMenu();
       else if (tabName === "cart") renderCart();
       else if (tabName === "admin") {
+        switchAdminSubTab("settings");
         populateAdminSettingsForm();
         renderAdminProducts();
+        fetchAdminOrders();
       }
 
       updateCartUI();
       if (window.lucide) lucide.createIcons();
+    }
+
+    function switchAdminSubTab(subTab) {
+      const settingsSection = document.getElementById("admin-section-settings");
+      const dashboardSection = document.getElementById("admin-section-dashboard");
+      const settingsBtn = document.getElementById("admin-tab-settings");
+      const dashboardBtn = document.getElementById("admin-tab-dashboard");
+
+      const isDashboard = subTab === "dashboard";
+      if (settingsSection) settingsSection.classList.toggle("hidden", isDashboard);
+      if (dashboardSection) dashboardSection.classList.toggle("hidden", !isDashboard);
+
+      if (settingsBtn) {
+        settingsBtn.className = !isDashboard
+          ? "px-4 py-2.5 rounded-2xl green-gradient text-white text-xs font-bold shadow-green flex items-center gap-1.5 transition"
+          : "px-4 py-2.5 rounded-2xl bg-white border border-gray-200 text-neutral-700 hover:bg-neutral-100 text-xs font-bold flex items-center gap-1.5 transition";
+      }
+      if (dashboardBtn) {
+        dashboardBtn.className = isDashboard
+          ? "px-4 py-2.5 rounded-2xl green-gradient text-white text-xs font-bold shadow-green flex items-center gap-1.5 transition"
+          : "px-4 py-2.5 rounded-2xl bg-white border border-gray-200 text-neutral-700 hover:bg-neutral-100 text-xs font-bold flex items-center gap-1.5 transition";
+      }
+      if (isDashboard) fetchAdminOrders();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function exitAdminMode() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("admin");
+      window.history.replaceState({}, "", url.toString());
+      switchTab("home");
     }
 
     // =========================================================================
@@ -1085,9 +1147,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ qrId: qrToCancel, qrCodeId: qrToCancel })
           });
-        } catch (err) {
-          console.warn("Cancel QR request failed:", err);
-        }
+        } catch (err) {}
       }
 
       showToast("Payment cancelled");
@@ -1221,6 +1281,10 @@
           const isPaid = data?.paid === true || data?.status === "paid" || Number(data?.payments_amount_received || 0) > 0;
           if (isPaid && !isHandlingConfirmed) {
             isHandlingConfirmed = true;
+            lastPaymentDetails = {
+              paymentId: data.paymentId || data.payment_id || data.id || qrId || "",
+              vpa: data.vpa || data.upiId || data.upi_id || ""
+            };
             stopPaymentPolling();
             onPaymentConfirmed();
           }
@@ -1252,18 +1316,23 @@
       switchTab("dispense");
 
       const statusLabel = document.getElementById("dispense-status-label");
+      const amountLabel = document.getElementById("dispense-amount-label");
       const subLabel = document.getElementById("dispense-sub-label");
-      const progressBar = document.getElementById("dispense-progress-bar");
-      const doneBtn = document.getElementById("dispense-done-btn");
-
-      doneBtn?.classList.add("hidden");
-      if (progressBar) progressBar.style.width = "30%";
 
       const slots = [];
       const batchItems = [];
+      const orderItemsDetailed = [];
+
       cart.forEach(entry => {
         const prod = products.find(p => p.id === entry.id);
         if (prod) {
+          orderItemsDetailed.push({
+            id: prod.id,
+            slot: prod.slot,
+            name: prod.name,
+            price: Number(prod.price || 0),
+            qty: entry.qty
+          });
           for (let i = 0; i < entry.qty; i++) {
             slots.push(prod.slot);
             batchItems.push({
@@ -1278,52 +1347,28 @@
         }
       });
 
-      const orderSnapshot = [...cart];
       const orderTotals = getCartTotals();
+      const paymentInfo = { ...lastPaymentDetails };
+      lastPaymentDetails = { paymentId: "", vpa: "" };
+
+      if (statusLabel) statusLabel.textContent = "Payment Successful";
+      if (amountLabel) amountLabel.textContent = `₹${formatAmount(orderTotals.total)} Received`;
+      if (subLabel) subLabel.textContent = "Your products are dispensing. Please wait after dispensing take products from tray";
+
       cart = [];
       saveState();
       updateCartUI();
       pushFirebaseConfig();
-      recordFirebaseOrder(orderSnapshot, orderTotals);
+      recordFirebaseOrder(orderItemsDetailed, orderTotals, paymentInfo);
 
-      if (statusLabel) {
-        statusLabel.textContent = slots.length
-          ? `Sending bulk batch to Firebase: ${slots.join(", ")}`
-          : "Completing order...";
+      if (slots.length) {
+        await sendFirebaseBatchDispenseCommand(slots, batchItems, orderTotals);
       }
 
-      const sentToFirebase = await sendFirebaseBatchDispenseCommand(slots, batchItems, orderTotals);
-
-      if (progressBar) progressBar.style.width = "100%";
-      if (statusLabel) {
-        statusLabel.textContent = sentToFirebase
-          ? `Sent to Firebase (${slots.join(", ")}) — ESP32 Dispensing!`
-          : "Dispense Complete!";
-      }
-
-      let secondsLeft = 10;
-      if (subLabel) {
-        subLabel.textContent = sentToFirebase
-          ? `Bulk command queued for ESP32. Returning Home in ${secondsLeft}s...`
-          : `Thank you! Returning Home in ${secondsLeft}s...`;
-      }
-      if (doneBtn) {
-        doneBtn.textContent = `Done & Return Home (${secondsLeft}s)`;
-        doneBtn.classList.remove("hidden");
-      }
-
-      dispenseReturnInterval = setInterval(() => {
-        secondsLeft -= 1;
-        if (secondsLeft <= 0) finishOrderSession();
-        else {
-          if (subLabel) {
-            subLabel.textContent = sentToFirebase
-              ? `Bulk command queued for ESP32. Returning Home in ${secondsLeft}s...`
-              : `Thank you! Returning Home in ${secondsLeft}s...`;
-          }
-          if (doneBtn) doneBtn.textContent = `Done & Return Home (${secondsLeft}s)`;
-        }
-      }, 1000);
+      const returnTimer = setTimeout(() => {
+        finishOrderSession();
+      }, 20000);
+      dispenseTimers.push(returnTimer);
     }
 
     async function sendFirebaseBatchDispenseCommand(slots, items, totals = {}) {
@@ -1332,10 +1377,7 @@
       const kioskId = getKioskId();
       const batchId = `batch_${Date.now()}`;
       const payload = {
-        batchId,
-        kioskId,
-        slots,
-        items,
+        batchId, kioskId, slots, items,
         total: slots.length,
         pendingCount: slots.length,
         amount: Number(totals.total || 0),
@@ -1346,7 +1388,6 @@
       };
 
       try {
-        // Primary latest bulk queue node read by ESP32
         const putRes = await fetch(`${base}/kiosks/${kioskId}/dispenseCommand.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -1354,7 +1395,6 @@
         });
         if (!putRes.ok) return false;
 
-        // Also append to batch history so no bulk order is overwritten if ESP32 is busy
         await fetch(`${base}/kiosks/${kioskId}/dispenseQueue/${batchId}.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -1363,7 +1403,6 @@
 
         return true;
       } catch (err) {
-        console.warn("Firebase batch dispense failed:", err);
         return false;
       }
     }
@@ -1374,34 +1413,20 @@
     function applyRemoteKioskConfig(data, silent = true) {
       if (!data || typeof data !== "object") return false;
       const remoteUpdatedAt = Number(data.updatedAt || 0);
-      if (remoteUpdatedAt && remoteUpdatedAt <= lastSyncedConfigUpdatedAt) {
-        return false;
-      }
+      if (remoteUpdatedAt && remoteUpdatedAt <= lastSyncedConfigUpdatedAt) return false;
 
       const prevProductsJson = JSON.stringify(products);
       const prevSettingsJson = JSON.stringify(settings);
 
-      if (Array.isArray(data.products) && data.products.length) {
-        products = data.products;
-      }
-      if (data.settings && typeof data.settings === "object") {
-        settings = { ...settings, ...data.settings };
-      }
+      if (Array.isArray(data.products) && data.products.length) products = data.products;
+      if (data.settings && typeof data.settings === "object") settings = { ...settings, ...data.settings };
 
-      const nextProductsJson = JSON.stringify(products);
-      const nextSettingsJson = JSON.stringify(settings);
-      const changed = (prevProductsJson !== nextProductsJson) || (prevSettingsJson !== nextSettingsJson);
-
-      if (remoteUpdatedAt) {
-        lastSyncedConfigUpdatedAt = remoteUpdatedAt;
-      } else if (changed) {
-        lastSyncedConfigUpdatedAt = Date.now();
-      }
+      const changed = (prevProductsJson !== JSON.stringify(products)) || (prevSettingsJson !== JSON.stringify(settings));
+      lastSyncedConfigUpdatedAt = remoteUpdatedAt || (changed ? Date.now() : lastSyncedConfigUpdatedAt);
 
       saveState();
       applyBrandingAndSettings();
 
-      // Reconcile cart against updated stock/prices without interrupting active checkout
       cart = cart
         .map(entry => {
           const prod = products.find(p => p.id === entry.id);
@@ -1428,9 +1453,7 @@
       if (!base || isPullingFirebaseConfig) return;
       isPullingFirebaseConfig = true;
       try {
-        const res = await fetch(`${base}/kiosks/${getKioskId()}/kioskConfig.json?_t=${Date.now()}`, {
-          cache: "no-store"
-        });
+        const res = await fetch(`${base}/kiosks/${getKioskId()}/kioskConfig.json?_t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
         if (!data) return;
@@ -1455,23 +1478,21 @@
       } catch {}
     }
 
-    async function recordFirebaseOrder(orderItems, totals) {
+    async function recordFirebaseOrder(orderItems, totals, payment = {}) {
       const base = getFirebaseBaseUrl();
       if (!base) return;
       try {
         await fetch(`${base}/kiosks/${getKioskId()}/orders.json`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ items: orderItems, totals, createdAt: Date.now() })
+          body: JSON.stringify({ items: orderItems, totals, payment, createdAt: Date.now() })
         });
       } catch {}
     }
 
     function scheduleFirebaseConfigPull(silent = false) {
       clearTimeout(firebaseSyncDebounceTimer);
-      firebaseSyncDebounceTimer = setTimeout(() => {
-        pullFirebaseConfig(silent);
-      }, 150);
+      firebaseSyncDebounceTimer = setTimeout(() => pullFirebaseConfig(silent), 150);
     }
 
     function startFirebaseRealtimeListener() {
@@ -1483,7 +1504,6 @@
         clearInterval(firebaseSyncPollTimer);
         firebaseSyncPollTimer = null;
       }
-
       const base = getFirebaseBaseUrl();
       if (!base) return;
 
@@ -1502,44 +1522,219 @@
           };
           firebaseEventSource.addEventListener("put", onSync);
           firebaseEventSource.addEventListener("patch", onSync);
-          firebaseEventSource.onerror = () => {
-            scheduleFirebaseConfigPull(true);
-          };
+          firebaseEventSource.onerror = () => scheduleFirebaseConfigPull(true);
         } catch {}
       } else {
-        // Fallback polling only if EventSource is not supported
         firebaseSyncPollTimer = setInterval(() => {
-          if (document.visibilityState === "visible") {
-            pullFirebaseConfig(true);
-          }
+          if (document.visibilityState === "visible") pullFirebaseConfig(true);
         }, 30000);
       }
     }
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
-        pullFirebaseConfig(true);
-        startFirebaseRealtimeListener();
-      }
-    });
+    // =========================================================================
+    // ADMIN SALES & TRANSACTIONS DASHBOARD + PDF EXPORT
+    // =========================================================================
+    function resolveOrderItemName(it) {
+      if (!it || typeof it !== "object") return "-";
+      const directName = (it.name || it.productName || it.title || "").trim();
+      if (directName && directName.toLowerCase() !== "item") return directName;
 
-    window.addEventListener("online", () => {
-      pullFirebaseConfig(true);
-      startFirebaseRealtimeListener();
-    });
+      const matchedById = it.id ? products.find(p => p.id === it.id) : null;
+      if (matchedById?.name) return matchedById.name;
+
+      const matchedBySlot = it.slot ? products.find(p => (p.slot || "").toUpperCase() === String(it.slot).toUpperCase()) : null;
+      if (matchedBySlot?.name) return matchedBySlot.name;
+
+      return directName || it.slot || "-";
+    }
+
+    function getFilteredAdminOrders() {
+      const filter = document.getElementById("admin-revenue-filter")?.value || "overall";
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
+      if (filter === "today") {
+        return cachedAdminOrders.filter(o => Number(o.createdAt || 0) >= todayStart);
+      }
+      if (filter === "monthly") {
+        return cachedAdminOrders.filter(o => Number(o.createdAt || 0) >= monthStart);
+      }
+      return cachedAdminOrders;
+    }
+
+    function renderAdminOrdersDashboard() {
+      const tbody = document.getElementById("admin-orders-tbody");
+      const revLabelEl = document.getElementById("stat-revenue-label");
+      const ordLabelEl = document.getElementById("stat-orders-label");
+      const totalRevEl = document.getElementById("stat-total-revenue");
+      const totalOrdersEl = document.getElementById("stat-total-orders");
+      if (!tbody) return;
+
+      const filter = document.getElementById("admin-revenue-filter")?.value || "overall";
+      const prefix = filter === "today" ? "Today" : (filter === "monthly" ? "Monthly" : "Overall");
+      if (revLabelEl) revLabelEl.textContent = `${prefix} Revenue`;
+      if (ordLabelEl) ordLabelEl.textContent = `${prefix} Orders`;
+
+      const orders = getFilteredAdminOrders();
+      const totalRev = orders.reduce((sum, o) => sum + Number(o?.totals?.total || 0), 0);
+
+      if (totalRevEl) totalRevEl.textContent = `₹${formatAmount(totalRev)}`;
+      if (totalOrdersEl) totalOrdersEl.textContent = String(orders.length);
+
+      if (!orders.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-neutral-400">No transactions for ${prefix.toLowerCase()}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = orders.map(o => {
+        const dt = o.createdAt ? new Date(Number(o.createdAt)) : null;
+        const dateStr = dt ? dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "-";
+        const timeStr = dt ? dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "";
+
+        const itemsHtml = Array.isArray(o.items)
+          ? o.items.map(it => {
+              const prodName = resolveOrderItemName(it);
+              const slotPrefix = it.slot ? `${it.slot} ` : "";
+              return `<span class="inline-block bg-neutral-100 px-2 py-0.5 rounded-lg text-[10px] font-semibold mr-1 mb-1">${slotPrefix}${prodName} ×${it.qty || 1}</span>`;
+            }).join("")
+          : `<span class="text-neutral-400">-</span>`;
+
+        const vpa = o?.payment?.vpa || "";
+        const payId = o?.payment?.paymentId || "";
+        const paymentHtml = vpa
+          ? `<div class="font-mono font-bold text-[#16A34A]">${vpa}</div><div class="font-mono text-[10px] text-neutral-400">${payId}</div>`
+          : (payId ? `<div class="font-mono text-[11px] text-neutral-600">${payId}</div>` : `<span class="text-neutral-400">-</span>`);
+
+        return `
+          <tr class="hover:bg-neutral-50/80">
+            <td class="px-4 py-3 whitespace-nowrap">
+              <div class="font-bold text-neutral-900">${dateStr}</div>
+              <div class="text-[10px] text-neutral-400">${timeStr}</div>
+            </td>
+            <td class="px-4 py-3">${itemsHtml}</td>
+            <td class="px-4 py-3 whitespace-nowrap">${paymentHtml}</td>
+            <td class="px-4 py-3 text-right font-display font-extrabold text-neutral-900 whitespace-nowrap">₹${formatAmount(o?.totals?.total || 0)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function fetchAdminOrders() {
+      const tbody = document.getElementById("admin-orders-tbody");
+      const totalRevEl = document.getElementById("stat-total-revenue");
+      const totalOrdersEl = document.getElementById("stat-total-orders");
+      if (!tbody) return;
+
+      const base = getFirebaseBaseUrl();
+      if (!base) {
+        tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-neutral-400">Firebase URL not configured.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-neutral-400">Loading transactions...</td></tr>`;
+      try {
+        const res = await fetch(`${base}/kiosks/${getKioskId()}/orders.json?_t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("Failed to fetch orders");
+        const data = await res.json();
+        if (!data || typeof data !== "object") {
+          cachedAdminOrders = [];
+          renderAdminOrdersDashboard();
+          return;
+        }
+
+        cachedAdminOrders = Object.values(data)
+          .filter(o => o && typeof o === "object")
+          .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+        renderAdminOrdersDashboard();
+      } catch (err) {
+        if (totalRevEl) totalRevEl.textContent = "₹0.00";
+        if (totalOrdersEl) totalOrdersEl.textContent = "0";
+        tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-red-500">Could not load transactions.</td></tr>`;
+      }
+    }
+
+    function downloadOrdersPDF() {
+      const ordersToExport = getFilteredAdminOrders();
+      if (!ordersToExport || !ordersToExport.length) {
+        showToast("No transactions to download");
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast("PDF library loading... please try again");
+        return;
+      }
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+        const filter = document.getElementById("admin-revenue-filter")?.value || "overall";
+        const label = filter === "today" ? "Today" : (filter === "monthly" ? "Monthly" : "Overall");
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(18);
+        doc.setTextColor(22, 163, 74);
+        doc.text(`VenduPro - ${label} Sales Report`, 40, 45);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.setTextColor(100, 100, 100);
+        doc.text(`Generated on: ${new Date().toLocaleString("en-IN")}`, 40, 62);
+
+        const totalRev = ordersToExport.reduce((sum, o) => sum + Number(o?.totals?.total || 0), 0);
+        doc.setTextColor(30, 30, 30);
+        doc.text(`${label} Orders: ${ordersToExport.length}   |   ${label} Revenue: Rs. ${formatAmount(totalRev)}`, 40, 78);
+
+        const rows = ordersToExport.map(o => {
+          const dt = o.createdAt ? new Date(Number(o.createdAt)) : null;
+          const dateTime = dt ? `${dt.toLocaleDateString("en-IN")} ${dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : "-";
+          const items = Array.isArray(o.items)
+            ? o.items.map(it => {
+                const prodName = resolveOrderItemName(it);
+                const slotPrefix = it.slot ? `${it.slot} ` : "";
+                return `${slotPrefix}${prodName} x${it.qty || 1}`;
+              }).join(", ")
+            : "-";
+          const vpa = o?.payment?.vpa || "";
+          const payId = o?.payment?.paymentId || "";
+          const payment = vpa ? `${vpa}\n(${payId})` : (payId || "-");
+          const amount = `Rs. ${formatAmount(o?.totals?.total || 0)}`;
+          return [dateTime, items, payment, amount];
+        });
+
+        doc.autoTable({
+          startY: 95,
+          head: [["Date & Time", "Items & Qty", "UPI ID / Payment ID", "Amount Paid"]],
+          body: rows,
+          headStyles: { fillColor: [22, 163, 74], textColor: 255, fontStyle: "bold" },
+          styles: { fontSize: 9, cellPadding: 6 },
+          columnStyles: { 3: { halign: "right" } }
+        });
+
+        const fileName = `VenduPro_Sales_${label}_${new Date().toISOString().slice(0, 10)}.pdf`;
+        doc.save(fileName);
+        showToast("PDF downloaded!");
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to generate PDF");
+      }
+    }
 
     // =========================================================================
-    // ADMIN PANEL FUNCTIONS (Password: 1234 • URL ?admin Trigger)
+    // ADMIN PANEL FUNCTIONS (?admin URL Only)
     // =========================================================================
     function checkAdminUrlTrigger() {
       try {
         const params = new URLSearchParams(window.location.search);
         if (params.has("admin")) {
-          setTimeout(() => openAdminLockModal(), 120);
+          document.getElementById("kiosk-header")?.classList.add("hidden");
+          document.getElementById("view-home")?.classList.add("hidden");
+          openAdminLockModal();
+        } else {
+          switchTab("home");
         }
-      } catch (err) {
-        console.warn("Admin URL check skipped:", err);
-      }
+      } catch (err) {}
     }
 
     function openAdminLockModal() {
@@ -1568,8 +1763,8 @@
     function verifyAdminPin() {
       const input = document.getElementById("admin-pin-input");
       const err = document.getElementById("admin-pin-error");
-      const entered = (input?.value || "").trim();
-      if (entered === ADMIN_PASSWORD_PIN) {
+      const expectedPin = (settings.adminPasscode || ADMIN_PASSWORD_PIN).trim();
+      if ((input?.value || "").trim() === expectedPin) {
         closeAdminPinModal();
         switchTab("admin");
         showToast("Admin unlocked");
@@ -1579,23 +1774,16 @@
     }
 
     function populateAdminSettingsForm() {
-      const taxEl = document.getElementById("admin-tax-percent");
-      const logoEl = document.getElementById("admin-logo-url");
-      const fbEl = document.getElementById("admin-firebase-url");
-      const zoomEl = document.getElementById("admin-qr-zoom");
-      const offsetEl = document.getElementById("admin-qr-offset-y");
-      const zoomLbl = document.getElementById("admin-qr-zoom-label");
-      const offsetLbl = document.getElementById("admin-qr-offset-label");
-
       const { zoom, offsetY } = getSafeQrCrop();
-
-      if (taxEl) taxEl.value = Number(settings.taxPercent ?? 5);
-      if (logoEl) logoEl.value = settings.logoUrl || "";
-      if (fbEl) fbEl.value = settings.firebaseDbUrl || "";
-      if (zoomEl) zoomEl.value = zoom;
-      if (offsetEl) offsetEl.value = offsetY;
-      if (zoomLbl) zoomLbl.textContent = `${zoom.toFixed(2)}x`;
-      if (offsetLbl) offsetLbl.textContent = `${Math.round(offsetY)}%`;
+      document.getElementById("admin-tax-percent").value = Number(settings.taxPercent ?? 5);
+      document.getElementById("admin-logo-url").value = settings.logoUrl || "";
+      document.getElementById("admin-firebase-url").value = settings.firebaseDbUrl || "";
+      const newPassInput = document.getElementById("admin-new-password");
+      if (newPassInput) newPassInput.value = "";
+      document.getElementById("admin-qr-zoom").value = zoom;
+      document.getElementById("admin-qr-offset-y").value = offsetY;
+      document.getElementById("admin-qr-zoom-label").textContent = `${zoom.toFixed(2)}x`;
+      document.getElementById("admin-qr-offset-label").textContent = `${Math.round(offsetY)}%`;
     }
 
     function previewQrCropSettings() {
@@ -1603,12 +1791,8 @@
       const offsetVal = parseFloat(document.getElementById("admin-qr-offset-y")?.value);
       const zoom = Number.isFinite(zoomVal) ? Math.min(3, Math.max(1, zoomVal)) : 1.95;
       const offsetY = Number.isFinite(offsetVal) ? Math.min(100, Math.max(0, offsetVal)) : 54;
-
-      const zoomLbl = document.getElementById("admin-qr-zoom-label");
-      const offsetLbl = document.getElementById("admin-qr-offset-label");
-      if (zoomLbl) zoomLbl.textContent = `${zoom.toFixed(2)}x`;
-      if (offsetLbl) offsetLbl.textContent = `${Math.round(offsetY)}%`;
-
+      document.getElementById("admin-qr-zoom-label").textContent = `${zoom.toFixed(2)}x`;
+      document.getElementById("admin-qr-offset-label").textContent = `${Math.round(offsetY)}%`;
       applyQrCropToImage(zoom, offsetY);
     }
 
@@ -1624,12 +1808,16 @@
       const taxVal = parseFloat(document.getElementById("admin-tax-percent")?.value);
       const logoVal = (document.getElementById("admin-logo-url")?.value || "").trim();
       const fbVal = (document.getElementById("admin-firebase-url")?.value || "").trim();
+      const newPassVal = (document.getElementById("admin-new-password")?.value || "").trim();
       const zoomVal = parseFloat(document.getElementById("admin-qr-zoom")?.value);
       const offsetVal = parseFloat(document.getElementById("admin-qr-offset-y")?.value);
 
       settings.taxPercent = Number.isFinite(taxVal) && taxVal >= 0 ? taxVal : 5;
       settings.logoUrl = normalizeImageUrl(logoVal) || DEFAULT_SETTINGS.logoUrl;
       settings.firebaseDbUrl = fbVal || DEFAULT_FIREBASE_DB_URL;
+      if (newPassVal) {
+        settings.adminPasscode = newPassVal;
+      }
       settings.qrZoom = Number.isFinite(zoomVal) ? Math.min(3, Math.max(1, zoomVal)) : DEFAULT_SETTINGS.qrZoom;
       settings.qrOffsetY = Number.isFinite(offsetVal) ? Math.min(100, Math.max(0, offsetVal)) : DEFAULT_SETTINGS.qrOffsetY;
 
@@ -1637,20 +1825,21 @@
       applyBrandingAndSettings();
       await pushFirebaseConfig();
       startFirebaseRealtimeListener();
+      const newPassInput = document.getElementById("admin-new-password");
+      if (newPassInput) newPassInput.value = "";
       showToast("Kiosk settings saved!");
     }
 
     function renderAdminProducts() {
       const list = document.getElementById("admin-products-list");
       if (!list) return;
-
       if (!products.length) {
         list.innerHTML = `<p class="col-span-full text-xs text-neutral-400 text-center py-6">No products yet. Click + Add Product.</p>`;
         return;
       }
 
       list.innerHTML = products.map(item => {
-        const fallbackSrc = getFallbackProductVisual(item.slot, item.name);
+        const fallbackSrc = getFallbackProductVisual(item.slot);
         const imgSrc = normalizeImageUrl(item.image) || fallbackSrc;
         return `
           <div class="p-3.5 rounded-2xl bg-neutral-50 border border-gray-200 flex flex-col justify-between gap-2.5">
@@ -1686,7 +1875,6 @@
       document.getElementById("admin-prod-stock").value = "10";
       document.getElementById("admin-prod-desc").value = "";
       document.getElementById("admin-prod-image").value = "";
-
       const modal = document.getElementById("admin-product-modal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -1695,7 +1883,6 @@
     function openEditProductModal(productId) {
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
-
       document.getElementById("admin-product-modal-title").textContent = `Edit ${prod.slot}`;
       document.getElementById("admin-prod-id").value = prod.id;
       document.getElementById("admin-prod-name").value = prod.name || "";
@@ -1704,7 +1891,6 @@
       document.getElementById("admin-prod-stock").value = Number(prod.stock ?? 0);
       document.getElementById("admin-prod-desc").value = prod.description || "";
       document.getElementById("admin-prod-image").value = prod.image || "";
-
       const modal = document.getElementById("admin-product-modal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -1786,25 +1972,6 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      document.addEventListener("wheel", (e) => {
-        if (e.ctrlKey || e.metaKey) e.preventDefault();
-      }, { passive: false });
-      document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
-      document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
-      let lastTouchEnd = 0;
-      document.addEventListener("touchend", (e) => {
-        const now = Date.now();
-        if (now - lastTouchEnd <= 300) {
-          e.preventDefault();
-        }
-        lastTouchEnd = now;
-      }, { passive: false });
-      document.addEventListener("keydown", (e) => {
-        const key = (e.key || "").toUpperCase();
-        if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0"].includes(key)) {
-          e.preventDefault();
-        }
-      });
       setupPwaManifestAndWorker();
       loadState();
       applyBrandingAndSettings();
